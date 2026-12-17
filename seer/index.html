@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEER: When Does Runtime Visual Feedback Help Software Repair?</title>
+<meta name="description" content="SEER lets coding agents see the screenshots of a bug report, render their own fix and elect among candidates that perceive the issue differently.">
+<link rel="stylesheet" href="static/style.css">
+<!-- page links -->
+<script>
+window.PAGE_CONFIG = {
+  arxiv:  "TODO",  // https://arxiv.org/abs/XXXX.XXXXX
+  pdf:    "TODO",  // https://arxiv.org/pdf/XXXX.XXXXX
+  code:   "https://github.com/yuanpengtu/SEER",
+  supp:   "https://github.com/yuanpengtu/SEER/blob/main/supplementary.pdf",
+  eprint: "TODO"   // arXiv id shown in the BibTeX, e.g. XXXX.XXXXX
+};
+</script>
+<style>a[data-cfg]:not([href]){opacity:.45;cursor:not-allowed}</style>
+<!-- ======================================================================================= -->
+</head>
+<body>
+
+<header class="hero">
+  <h1>SEER: When Does Runtime Visual Feedback<br>Help Software Repair?</h1>
+  <p class="authors">Yuanpeng Tu<sup>1</sup>, Zhe Wang<sup>2</sup>, Yunpeng Chen<sup>3</sup><br><sup>1</sup>The University of Hong Kong &middot; <sup>2</sup>University of California, Irvine &middot; <sup>3</sup>National University of Singapore</p>
+  <nav class="buttons">
+    <a class="btn" data-cfg="arxiv">arXiv</a>
+    <a class="btn" data-cfg="pdf">Paper</a>
+    <a class="btn" data-cfg="code">Code</a>
+    <a class="btn" data-cfg="supp">Supplementary</a>
+    <a class="btn" href="#video">Video</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="teaser">
+  <img src="static/img/teaser.png" alt="SEER at a glance: a real bug report specified only by mockups, text-only agents that leave the report unchanged, and SEER's See-Render-Elect loop with its results.">
+  <p class="caption"><b>A bug report that is a picture.</b> Apart from its four-word title, the Lighthouse issue on the left is two design mockups. Agents that only read text write plausible patches, but neither report matches the mockups. SEER turns the mockups into a checkable contract, renders its own fix inside the task container and looks at it, then elects this candidate over the text-only ones. Bottom right: with the weaker Sonnet 5.5 or Haiku 5.5 for every agent, SEER gains 10 and 9 development instances over Live-SWE-agent with the same backbone; with Sonnet 5.5 it reaches Live-SWE-agent with Opus 5.5.</p>
+</section>
+
+<section class="tldr">
+  <h2>TL;DR</h2>
+  <p>A third of the visual issues in SWE-bench Multimodal contain fewer than 60 words; the rest of the specification is in the screenshots. We show that giving a coding agent the screenshots is not enough: it must also <em>see what its own patch renders</em>. SEER adds this render-and-look loop to a text-only agent team and elects among candidates that perceive the issue differently. With the same base model it resolves <b>59.6%</b> of the SWE-bench Multimodal test instances with public execution images, against 53.3% for Live-SWE-agent; counting all 517 test instances it resolves 55.3%, against 37.9% for the best published system.</p>
+</section>
+
+<section class="numbers">
+  <div class="stat"><div class="big">59.6%</div><div class="lbl">SWE-bench M test (480)<br><span>55.3% of all 517; best published 37.9%</span></div></div>
+  <div class="stat"><div class="big">+6.2</div><div class="lbl">over Live-SWE-agent,<br><span>same model, p&lt;10<sup>-4</sup></span></div></div>
+  <div class="stat"><div class="big">91.2%</div><div class="lbl">SWE-bench Verified<br><span>vs. 88.8% same model</span></div></div>
+  <div class="stat"><div class="big">38 → 48</div><div class="lbl">Sonnet 5.5 with SEER<br><span>on par with Opus 5.5 Live-SWE-agent (47)</span></div></div>
+</section>
+
+<section>
+  <h2>Abstract</h2>
+  <p>Coding agents now fix most bugs that are described in words, yet many front-end bugs are reported as pictures: a mockup of the intended design, a screenshot of a broken chart. Such issues expose two blind spots of today's agents: they cannot see what they are asked to build, and they cannot see what their patch renders. Through controlled experiments with a frontier model, we find that seeing alone is not enough: giving a strong agent the screenshots, raw or faithfully transcribed, does not help it unless it can also check its rendered fix, whereas agents that perceive the issue differently fail on largely different instances. Building on these findings, we present SEER, a training-free framework that Sees the issue, Renders its fix and Elects among candidates. SEER transcribes the screenshots into a textual visual contract for a team of text-only agents, lets the executor render its fix with the browser already shipped in the task environment and compare it with the reported screenshot, and elects one patch from candidates that perceive the issue differently. On SWE-bench Multimodal, SEER resolves 59.6% of the test instances with public execution images, against 53.3% for Live-SWE-agent with the same base model, and 55.3% of all 517 test instances, against 37.9% for the best published system, and it also improves over Live-SWE-agent on SWE-bench Verified and with a second backbone.</p>
+</section>
+
+<section>
+  <h2>Three findings that shaped SEER</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="num">1</div>
+      <h3>Seeing alone does not help</h3>
+      <p>Attaching the screenshots to Live-SWE-agent does not raise its resolved count (250 vs. 256 on 480 test instances), and transcribing them into a faithful contract even lowers it (235, p=0.011). The agent knows what should be seen but cannot tell whether its patch produces it.</p>
+    </div>
+    <div class="card">
+      <div class="num">2</div>
+      <h3>Checking makes seeing useful</h3>
+      <p>Once the executor must render its fix and look at it, the same contract pays off: on the 153 test issues with fewer than 60 words, where the screenshot carries the specification, the visual team resolves 84 against 75 without visual input.</p>
+    </div>
+    <div class="card">
+      <div class="num">3</div>
+      <h3>Different eyes fail differently</h3>
+      <p>A visual team, a text-only team and a single agent jointly solve 293 test instances, whereas the best of them alone solves 259. Diversity in how the issue is perceived is a resource for choosing the final patch.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <img class="wide" src="static/img/framework.png" alt="The SEER pipeline: See (one vision call writes a visual contract), Render (the executor renders its fix and asks a look tool; a gate rejects submissions without a look), Elect (majority or a judge with rotated order over five candidates).">
+  <div class="cols3">
+    <div><h3><span class="tag see">See</span></h3><p>One vision call transcribes the screenshots into a <b>visual contract</b>: the observed defect, the expected appearance, transcribed values, involved UI elements and checkable assertions. Every role of a text-only agent team reads it.</p></div>
+    <div><h3><span class="tag render">Render</span></h3><p>The executor builds the library, renders the reported scenario with the <b>headless Chrome that already ships in the task image</b>, and asks <code>mswea-look</code> whether the rendering matches the expected appearance. A look gate rejects any submission whose rendering was never inspected.</p></div>
+    <div><h3><span class="tag elect">Elect</span></h3><p>Five candidates that perceive the issue differently (visual team, text-only team, single agent, two samples) go to an election: a strict majority wins; otherwise a judge that reads only the issue and the diffs votes once per candidate position, with the candidate order rotated so that each candidate takes each position.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Render in the loop</h2>
+  <img class="wide" src="static/img/renderloop.png" alt="The executor renders the error-state report, the look confirms gauges and metrics but reports that errored audits are not exercised, and the executor renders them before submitting.">
+  <p class="caption">On the issue above, the first look confirms the gauges and metrics but reports that errored audits are <em>not exercised</em>; the executor renders them and looks again before submitting. Commands and look texts are abridged from the real trajectory.</p>
+</section>
+
+<section>
+  <h2>Results</h2>
+  <h3>SWE-bench Multimodal (test)</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>System</th><th>Model</th><th>Resolved (%)</th></tr></thead>
+    <tbody>
+      <tr class="pub"><td>SWE-agent M</td><td>GPT-4o</td><td>12.19</td></tr>
+      <tr class="pub"><td>GUIRepair</td><td>o4-mini</td><td>33.85</td></tr>
+      <tr class="pub"><td>GALA</td><td>Qwen3.5-122B</td><td>35.40</td></tr>
+      <tr class="pub"><td>SVRepair</td><td>SVR-8B + o3</td><td>35.98</td></tr>
+      <tr class="pub"><td>RepoRepair</td><td>Sonnet 4 + DeepSeek-V3</td><td>37.14</td></tr>
+      <tr class="pub"><td>VisualRepair</td><td>o3</td><td>37.91</td></tr>
+      <tr><td>Live-SWE-agent</td><td>Opus 5.5</td><td>53.33</td></tr>
+      <tr><td>Live-SWE-agent &times;5 + judge (compute-matched)</td><td>Opus 5.5</td><td>58.96</td></tr>
+      <tr class="ours"><td><b>SEER</b></td><td>Opus 5.5</td><td><b>59.58</b></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Gray rows are reported by prior work over 517 instances; our rows use the official harness on the 480 instances with public execution images (SEER: 55.32% if the other 37 count as failures). SEER and the compute-matched control (283) use one judge vote per candidate position, a protocol we adopted after the test results with three rotated votes (SEER 283, control 280) were known, because it loses nothing on either development pool.</p>
+
+  <h3>Generalization</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Benchmark</th><th>Backbone</th><th>Live-SWE-agent</th><th>Best single config.</th><th>SEER</th></tr></thead>
+    <tbody>
+      <tr><td>SWE-bench M dev (100)</td><td>Opus 5.5</td><td>47</td><td>51</td><td class="ours"><b>56</b></td></tr>
+      <tr><td>SWE-bench M dev (100)</td><td>Sonnet 5.5</td><td>38</td><td>44</td><td class="ours"><b>48</b> (48 with a Sonnet judge)</td></tr>
+      <tr><td>SWE-bench M dev (100)</td><td>Haiku 5.5</td><td>30</td><td>35</td><td class="ours"><b>39</b> (34 with a Haiku judge)</td></tr>
+      <tr><td>SWE-bench M test subset (150)</td><td>Sonnet 5.5</td><td>60</td><td>63</td><td class="ours"><b>69</b> (64 with a Sonnet judge; control 70)</td></tr>
+      <tr><td>SWE-bench M test subset (150)</td><td>Haiku 5.5</td><td>45</td><td>48</td><td class="ours"><b>56</b> (50 with a Haiku judge; control 55)</td></tr>
+      <tr><td>SWE-bench Verified (500)</td><td>Opus 5.5</td><td>444</td><td>449</td><td class="ours"><b>456</b></td></tr>
+      <tr id="row-ml"><td>SWE-bench Multilingual (100)</td><td>Opus 5.5</td><td>60</td><td><b>76</b></td><td class="ours">70</td></tr>
+      <tr id="row-pro"><td>SWE-bench Pro (97 gradable of 100)</td><td>Opus 5.5</td><td>87</td><td><b>96</b></td><td class="ours"><b>96</b></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">On SWE-bench Multilingual, SEER beats Live-SWE-agent but not its strongest candidate: when the three Live-SWE-agent runs agree on a wrong patch, the strict majority overrides the multi-role engine (5 of 8 losses). A family-aware majority, which counts a majority only if it spans two agent families and which we designed after seeing this result, gives 74 on Multilingual (vs. 76, p=0.69), 458 on Verified and leaves SWE-bench M test unchanged; headline numbers use the original rule.</p>
+
+  <h3>Screenshot-to-code</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Benchmark (score)</th><th>Backbone</th><th>Direct</th><th>Best single method</th><th>Control (5 samples + judge)</th><th>SEER</th></tr></thead>
+    <tbody>
+      <tr><td>ChartMimic test subset (60), overall</td><td>Opus 5.5</td><td>91.78</td><td><b>92.42</b> (render loop, contract)</td><td>91.87</td><td class="ours">91.53</td></tr>
+      <tr><td>ChartMimic test subset (80), overall</td><td>Sonnet 5.5</td><td>88.78</td><td><b>89.95</b> (see only)</td><td>89.93</td><td class="ours">89.44</td></tr>
+      <tr><td>ChartMimic test subset (100), overall</td><td>Haiku 5.5</td><td>85.68</td><td>85.68 (direct)</td><td>86.38</td><td class="ours">86.00</td></tr>
+      <tr><td>Design2Code dev (49), final score</td><td>Opus 5.5</td><td>97.30</td><td><b>97.88</b> (see only)</td><td>97.49</td><td class="ours">97.72</td></tr>
+      <tr><td>Design2Code test (195 of 200), final score</td><td>Opus 5.5</td><td>96.77</td><td>96.99 (see only)</td><td>96.85</td><td class="ours"><b>97.03</b></td></tr>
+      <tr><td>Design2Code-HARD (67), final score</td><td>Opus 5.5</td><td>96.02</td><td>96.24 (self-refine)</td><td>95.66</td><td class="ours"><b>96.58</b></td></tr>
+      <tr><td>Design2Code-HARD (78), final score</td><td>Sonnet 5.5</td><td>93.92</td><td>95.25 (T=0.7 sample)</td><td>94.89</td><td class="ours"><b>95.27</b></td></tr>
+      <tr><td>Design2Code-HARD (78), final score</td><td>Haiku 5.5</td><td>83.38</td><td>87.74 (T=0.7 sample)</td><td><b>89.66</b></td><td class="ours">87.32</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">The three stages port to screenshot-to-code: See transcribes the image into a contract, Render runs up to three rounds of render, look and revise, and Elect lets a judge vote over the renderings. On these near-saturated benchmarks the gains are small. Rendering raises ChartMimic's high-level score on every backbone (SEER with Opus 5.5: 97.97 vs. 96.43, p&lt;10<sup>-6</sup>) but lowers its low-level score; Opus 5.5 also answers the high-level rating prompt, so the election's high-level gain may partly reflect judge&ndash;rater agreement. On the near-saturated Design2Code dev pages the contract alone is best; on 200 Design2Code test pages, run once after the development decisions, SEER is the best method (vs. direct: 122 wins, 73 losses, p=3&times;10<sup>-5</sup>; vs. control: 123 wins, 69 losses, p=0.001); on Design2Code-HARD, run once after the development decisions, SEER is the best method and beats both direct generation (47 wins, 20 losses, p=8&times;10<sup>-4</sup>) and the compute-matched control (45 wins, 21 losses, p=0.0014). With Sonnet 5.5 SEER is again best (slightly ahead of the control, p=0.06); with Haiku 5.5 every revision step breaks pages, so the control, which samples only direct outputs, is ahead &mdash; rendering needs a capable executor, as on SWE-bench M.</p>
+
+  <h3>Where the gain comes from</h3>
+  <img class="wide" src="static/img/analysis.png" alt="Resolved rate by issue length, scaling of elected and oracle counts with the number of candidates, and resolved count against model calls per instance.">
+  <p class="caption">(a) Seeing helps most on short issues, whose specification is in the screenshots. (b) Sampling one agent saturates at 280 (three judge votes); pools that start from different perception modes keep improving. (c) Accuracy against model calls per instance.</p>
+
+  <div class="two">
+    <figure><img src="static/img/venn.png" alt="Venn diagram of the test instances resolved by the visual team, the text-only team and Live-SWE-agent."><figcaption>Perception modes fail on different instances: 293 instances are solved by at least one of three modes.</figcaption></figure>
+    <figure><img src="static/img/qualitative.png" alt="Qualitative examples of the look and the election."><figcaption>Qualitative examples: coverage feedback, a successful election and a failure of the judge.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>What the contract transcribes</h2>
+  <p>Short test issues that the visual stages solve and the text-only team does not. Click an issue to see what its screenshot specifies.</p>
+  <div class="gallery" id="gallery"></div>
+  <div class="detail" id="detail"></div>
+</section>
+
+<section id="video">
+  <h2>Video</h2>
+  <div class="videobox"><video controls preload="metadata" src="static/seer_video.mp4" poster="static/img/teaser.png"></video></div>
+</section>
+
+<section>
+  <h2>BibTeX</h2>
+<pre class="bib">@article{tu2026seer,
+  title   = {SEER: When Does Runtime Visual Feedback Help Software Repair?},
+  author  = {Tu, Yuanpeng and Wang, Zhe and Chen, Yunpeng},
+  journal = {arXiv preprint arXiv:<span data-cfg-text="eprint">TODO</span>},
+  year    = {2026}
+}</pre>
+</section>
+
+</main>
+<footer>Results use the official SWE-bench harness; all comparisons use the same base model unless stated. Labels are environment-adjusted: the reference patches are scored once, and tests that fail even with the reference patch are excluded for every system alike.</footer>
+<script src="static/gallery.js"></script>
+<script>
+document.querySelectorAll('[data-cfg]').forEach(function (a) {
+  var v = window.PAGE_CONFIG[a.dataset.cfg];
+  if (v && v !== 'TODO') { a.href = v; } else { a.removeAttribute('href'); a.title = 'Coming soon'; }
+});
+document.querySelectorAll('[data-cfg-text]').forEach(function (e) { e.textContent = window.PAGE_CONFIG[e.dataset.cfgText]; });
+</script>
+</body>
+</html>

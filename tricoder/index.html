@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="TriCoder: one 8B vision-language model trained with mixed SFT and multi-task GRPO to write Blender Python, 2D graphics code, and scientific plotting code.">
+<title>TriCoder: One Visual Coder for 3D Modeling, 2D Graphics, and Scientific Plots</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<!-- page links -->
+<script>
+window.PAGE_CONFIG = {
+  arxiv:  "TODO",  // https://arxiv.org/abs/XXXX.XXXXX
+  pdf:    "TODO",  // https://arxiv.org/pdf/XXXX.XXXXX
+  code:   "https://github.com/yuanpengtu/TriCoder",
+  supp:   "https://github.com/yuanpengtu/TriCoder/blob/main/supplementary.pdf",
+  eprint: "TODO"   // arXiv id shown in the BibTeX, e.g. XXXX.XXXXX
+};
+</script>
+<style>a[data-cfg]:not([href]){opacity:.45;cursor:not-allowed}</style>
+<!-- ======================================================================================= -->
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span style="background:#2a78d6" aria-hidden="true"></span><span style="background:#1baf7a" aria-hidden="true"></span><span style="background:#eb6834" aria-hidden="true"></span> TriCoder</a>
+    <a class="nl" href="#abstract">Abstract</a>
+    <a class="nl" href="#method">Method</a>
+    <a class="nl" href="#results">Results</a>
+    <a class="nl" href="#transfer">Transfer</a>
+    <a class="nl" href="#collapse">Collapse</a>
+    <a class="nl" href="#templates">Template collapse</a>
+    <a class="nl" href="#metrics">Test-time fit &amp; metrics</a>
+    <a class="nl" href="#bibtex">BibTeX</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1>TriCoder</h1>
+    <p class="subtitle">One Visual Coder for <span class="f3d">3D Modeling</span>, <span class="f2d">2D Graphics</span>, and <span class="fplot">Scientific Plots</span></p>
+    <p class="authors">Yuanpeng Tu<sup>1</sup>, Zhe Wang<sup>2</sup>, Shanlin Sun<sup>2</sup>, Yunpeng Chen<sup>3</sup></p>
+    <p class="venue"><sup>1</sup>The University of Hong Kong &middot; <sup>2</sup>University of California, Irvine &middot; <sup>3</sup>National University of Singapore</p>
+
+    <div class="buttons">
+      <a class="btn" data-cfg="arxiv">arXiv</a>
+      <a class="btn" data-cfg="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Paper</a>
+      <a class="btn" data-cfg="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>Code</a>
+      <a class="btn" data-cfg="supp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V5a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2h-2"/><rect x="3" y="7" width="13" height="14" rx="2"/></svg>Supplementary</a>
+      <a class="btn" href="video.mp4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Video</a>
+    </div>
+
+    <div class="chips" aria-label="Program families">
+      <span class="chip c3d">3D &middot; Blender Python</span>
+      <span class="chip c2d">2D &middot; Python, HTML, SVG, molecules</span>
+      <span class="chip cplot">Plots &middot; Python, R, LaTeX</span>
+    </div>
+
+    <div class="tldr">
+      <p><strong class="lab">TL;DR</strong>One 8B vision-language model, trained with mixed LoRA SFT and then multi-task GRPO on seven benchmarks, improves over its own SFT start on 3D modeling, 2D visual-to-code, and scientific plots at once, with <b>no multi-task tax</b>. What matters is <b>consistency between training and evaluation</b>: execute as you evaluate, and sample what you differentiate.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="teaser" aria-labelledby="teaser-h">
+  <div class="wrap">
+    <h2 id="teaser-h" class="visually-hidden">Overview figure</h2>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/fig_teaser.png" title="Open full-resolution figure"><img src="assets/figs/fig_teaser.png" width="2400" height="1098" alt="Overview of TriCoder. Panel a shows renders of programs TriCoder wrote for twelve test problems: Blender Python objects for image-to-3D and text-to-3D, a ChartMimic chart, a UniSVG icon, an Image2Struct equation, a ChemDraw molecule, and Python, R, and LaTeX scientific plots. Panel b, the training loop: input image or text goes to the 8B model, which writes code; the benchmark's own executor runs it; a render-similarity reward drives a GRPO update, under two rules, sample what you differentiate and execute as you evaluate. Panel c is a forest plot of gains over a stronger SFT model, SFT-orig, positive on most metrics in all three families, largest on plot executability and LaTeX MMOS."></a></div>
+      <figcaption><b>TriCoder at a glance.</b> (a) Renders of programs TriCoder wrote for twelve test problems in three program families (input in the inset). (b) One 8B model trained with multi-task GRPO, where every reward comes from the benchmark's own executor and rollouts are drawn from the distribution the learner differentiates. (c) Paired gains over SFT-orig, an SFT model that is <i>stronger</i> than TriCoder's own start; filled: the 95% interval excludes 0.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="abstract" class="alt" aria-labelledby="abstract-h">
+  <div class="wrap narrow">
+    <h2 id="abstract-h">Abstract</h2>
+    <p>Programs are a verifiable way to describe visual content, yet visual-to-code models are trained one domain at a time. We ask whether one model can learn 3D modeling (Blender Python), 2D visual-to-code (charts, web pages, molecules, SVG), and scientific plots (Python, R, LaTeX) together. We train an 8B vision-language model with mixed SFT and multi-task GRPO and find <em>no multi-task tax</em>: the model needs no task-specific heads, weights, or gradient surgery; gradients of different families are as orthogonal as two batches of the same family; and at equal data one generalist matches the 2D and 3D specialists and beats the plot specialist.</p>
+    <p>Two consistency rules matter instead. Rewards come from running each program in the benchmark's own sandbox, and rollouts must be sampled from the distribution the learner differentiates; a truncated sampler with a full-softmax learner collapsed our first run within about 100 steps. The resulting model, TriCoder, improves on its SFT start in all three families (+7.5 text-to-3D executability, +17.0/+10.2/+21.6 plot MMOS in Python/R/LaTeX, +14.9 Image2Struct) and matches the 2D-only VinciCoder-8B on 2D.</p>
+    <p>RL sharpens rather than expands: on unseen 3D generators nine in ten outputs copy a training program. A test-time geometry fit, frozen on the dev set, adds 20.4 points of tight-Chamfer accuracy on top of render-similarity selection. Yet a model-free visual hull beats every single-sample model on all four official 3D metrics, and on unseen generators it beats even our best pipeline on Uni3D: the metrics mostly reward silhouettes, not correct programs.</p>
+  </div>
+</section>
+
+<section id="video" aria-labelledby="video-h">
+  <div class="wrap narrow">
+    <span class="eyebrow">Video</span>
+    <h2 id="video-h">TriCoder in 100 seconds</h2>
+    <p class="lede">A short overview of the recipe, the main numbers, and the analyses (no audio).</p>
+    <div class="video-frame">
+      <video controls preload="metadata" playsinline poster="assets/video_poster.jpg" src="video.mp4" aria-label="Overview video of TriCoder, about 100 seconds, no audio">
+        Your browser cannot play this video. <a href="video.mp4">Download the MP4</a>.
+      </video>
+    </div>
+  </div>
+</section>
+
+<section id="method" aria-labelledby="method-h">
+  <div class="wrap">
+    <span class="eyebrow">Method</span>
+    <h2 id="method-h">A plain recipe, made to work by two consistency rules</h2>
+    <p class="lede">No per-task heads, loss weights, advantage normalization, or gradient projection. The only task-specific parts are the reward executors and a fixed task mix.</p>
+
+    <div class="recipe" role="list">
+      <div role="listitem"><div class="k">Model</div><div class="v">One 8B VLM</div><div class="d">Qwen3-VL-8B lineage, initialized from the public VinciCoder-8B-SFT (2D)</div></div>
+      <div role="listitem"><div class="k">Stage 1</div><div class="v">Mixed LoRA SFT</div><div class="d">3D programs + 2D replay + R and TikZ plot programs that render under the evaluation scripts</div></div>
+      <div role="listitem"><div class="k">Stage 2</div><div class="v">Multi-task GRPO</div><div class="d">237 steps, 256 prompts &times; 8 rollouts, fixed 2D/3D/plot mix 50/30/20, no KL term</div></div>
+      <div role="listitem"><div class="k">Reward</div><div class="v">0.1 format + 0.9 visual</div><div class="d">Visual score only if the program runs in the benchmark's own sandbox and renderers</div></div>
+    </div>
+
+    <div class="families">
+      <div class="fam c3d"><h3>3D modeling</h3><div class="lang">Blender Python</div><ul><li>3DCodeBench text-to-3D</li><li>3DCodeBench image-to-3D</li></ul></div>
+      <div class="fam c2d"><h3>2D visual-to-code</h3><div class="lang">Python &middot; HTML &middot; SVG &middot; molecules</div><ul><li>ChartMimic &middot; Design2Code</li><li>Image2Struct &middot; ChemDraw</li><li>UniSVG</li></ul></div>
+      <div class="fam cplot"><h3>Scientific plots</h3><div class="lang">Python &middot; R &middot; LaTeX</div><ul><li>FigCodeBench Python</li><li>FigCodeBench R</li><li>FigCodeBench LaTeX (TikZ)</li></ul></div>
+    </div>
+
+    <div class="rules">
+      <article class="rule" aria-labelledby="r1-h">
+        <div class="num" aria-hidden="true">1</div>
+        <div class="tag">Rule 1 &middot; sampling</div>
+        <h3 id="r1-h">Sample what you differentiate</h3>
+        <p>Rollouts and policy gradients must use <b>one distribution</b>. Our first run inherited each task's truncated top-<i>p</i>/top-<i>k</i> sampler while the learner differentiated the full softmax. Tail tokens outside the sampler's support are never sampled, so they are never penalized, and whenever the mean advantage is negative their logits drift upward.</p>
+        <p class="why">Entropy, gradient norm, and the truncation rate rose together and the run <b>collapsed within about 100 steps</b>. One untruncated sampling distribution fixes it.</p>
+      </article>
+      <article class="rule" aria-labelledby="r2-h">
+        <div class="num" aria-hidden="true">2</div>
+        <div class="tag">Rule 2 &middot; reward</div>
+        <h3 id="r2-h">Execute as you evaluate</h3>
+        <p>Every reward is computed by running the program in the <b>benchmark's own sandbox</b> with its rendering scripts and limits no looser than the benchmark's. A program that would fail at evaluation earns no visual reward, only the small format term.</p>
+        <p class="why">Example: a plot that writes pixel values into an inches-based <code>figsize</code> would still score under a lenient renderer, but the benchmark rejects it, and so does the shared executor.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="alt" aria-labelledby="results-h">
+  <div class="wrap">
+    <span class="eyebrow">Results</span>
+    <h2 id="results-h">Gains on all three families at once</h2>
+    <p class="lede">TriCoder minus its own SFT start (SFT-clean), in points. Every gain below has a case-paired 95% interval that excludes 0.</p>
+
+    <div class="tiles">
+      <div class="tile c3d wide"><div class="fam-l">3D &middot; 3DCodeBench</div><div class="num">+7.5<span class="sep">/</span>+7.3</div><div class="what">Executability, text-to-3D / image-to-3D</div></div>
+      <div class="tile cplot wide"><div class="fam-l">Plots &middot; FigCodeBench</div><div class="num">+17.0<span class="sep">/</span>+10.2<span class="sep">/</span>+21.6</div><div class="what">MMOS, Python / R / LaTeX</div></div>
+      <div class="tile c2d"><div class="fam-l">2D &middot; Image2Struct</div><div class="num">+14.9</div><div class="what">Earth mover similarity</div></div>
+      <div class="tile c2d"><div class="fam-l">2D &middot; Design2Code</div><div class="num">+9.0</div><div class="what">Low-level score</div></div>
+      <div class="tile c2d"><div class="fam-l">2D &middot; ChartMimic</div><div class="num">+4.7</div><div class="what">Low-level score (+5.8 high-level)</div></div>
+      <div class="tile c2d"><div class="fam-l">2D &middot; UniSVG</div><div class="num">+5.6</div><div class="what">Strict score (render failures count as 0)</div></div>
+    </div>
+    <p class="tiles-note">TriCoder is the final step-237 checkpoint averaged over two RL seeds; the main result was fixed before training. It also beats SFT-orig, a stronger non-decontaminated SFT model (teaser, panel c), and is within error of the 2D-only VinciCoder-8B on all five 2D benchmarks.</p>
+
+    <p class="table-cap" id="main-table-cap"><b>Main results.</b> SFT-clean is TriCoder's own start; &Delta; = TriCoder &minus; SFT-clean. 3D: average of three sampling seeds per run (six for TriCoder); 2D and plots: greedy decoding.</p>
+    <div class="table-wrap">
+      <table aria-describedby="main-table-cap">
+        <thead><tr><th scope="col">Family</th><th scope="col">Metric</th><th scope="col">SFT-clean</th><th scope="col">TriCoder</th><th scope="col">&Delta;</th></tr></thead>
+        <tbody>
+          <tr><td class="fam-cell c3d">3D</td><td>Executability, text / image</td><td>74.7 / 73.5</td><td class="best">82.2 / 80.8</td><td class="delta">+7.5 / +7.3</td></tr>
+          <tr><td class="fam-cell c2d">2D</td><td>ChartMimic low / high-level</td><td>69.8 / 68.4</td><td class="best">74.5 / 74.2</td><td class="delta">+4.7 / +5.8</td></tr>
+          <tr><td class="fam-cell c2d">2D</td><td>Design2Code</td><td>69.4</td><td class="best">78.4</td><td class="delta">+9.0</td></tr>
+          <tr><td class="fam-cell c2d">2D</td><td>Image2Struct (EMS)</td><td>47.5</td><td class="best">62.4</td><td class="delta">+14.9</td></tr>
+          <tr><td class="fam-cell c2d">2D</td><td>ChemDraw (Tanimoto)</td><td>59.0</td><td>58.7</td><td class="delta neutral">&minus;0.3</td></tr>
+          <tr><td class="fam-cell c2d">2D</td><td>UniSVG strict</td><td>75.6</td><td class="best">81.2</td><td class="delta">+5.6</td></tr>
+          <tr><td class="fam-cell cplot">Plots</td><td>MMOS, Python / R / LaTeX</td><td>35.6 / 32.1 / 23.5</td><td class="best">52.6 / 42.2 / 45.1</td><td class="delta">+17.0 / +10.2 / +21.6</td></tr>
+          <tr><td class="fam-cell cplot">Plots</td><td>Executability, Python / R / LaTeX</td><td>56.9 / 43.2 / 39.9</td><td class="best">79.4 / 59.6 / 67.8</td><td class="delta">+22.5 / +16.4 / +27.9</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/fig_qual.png" title="Open full-resolution figure"><img src="assets/figs/fig_qual.png" width="2400" height="1372" loading="lazy" alt="Qualitative results drawn at random. Each group shows the target, the SFT-orig render, and the TriCoder render with the per-problem score. Section A: problems where TriCoder scores higher, one per benchmark, including 3D objects, a ChartMimic line chart, a Design2Code page, an Image2Struct diagram, a UniSVG icon, a ChemDraw molecule, and Python, R, and LaTeX plots; SFT-orig often produces no render. Section B: held-out 3D generators where TriCoder copies a training program, a sink rendered as a bathroom sink and a star coral as a honeycomb coral. Section C: problems where TriCoder scores lower, a refrigerator and a globe icon."></a></div>
+      <figcaption><b>Qualitative results, drawn at random.</b> Target, SFT-orig, and TriCoder renders with the benchmark's per-problem metric. (A) Problems where TriCoder scores higher, one draw per benchmark. (B) Held-out generators: outputs flagged as copies of a training program. (C) Problems where TriCoder scores lower.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="transfer" aria-labelledby="transfer-h">
+  <div class="wrap">
+    <span class="eyebrow">Analysis &middot; no multi-task tax &amp; transfer</span>
+    <h2 id="transfer-h">No multi-task tax, and transfer follows shared code</h2>
+    <p class="lede">We train three specialists, each on exactly its family's share of the TriCoder data, so that together they cost one TriCoder run.</p>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/fig_transfer.png" title="Open full-resolution figure"><img src="assets/figs/fig_transfer.png" width="2400" height="690" loading="lazy" alt="Panel a: a heatmap of gains over SFT-clean for RL on 2D only, 3D only, plots only, and all three (TriCoder), across ChartMimic, Design2Code, Image2Struct, ChemDraw, UniSVG, plot MMOS in Python, R, and LaTeX, and 3D text and image executability. 3D gains appear only with the 3D reward; 2D-only training lifts plot MMOS and plot-only training lifts Design2Code and ChemDraw. TriCoder's row has the largest gains, for example plus 21.6 LaTeX MMOS and plus 14.9 Image2Struct. Panel b: a forest plot of TriCoder minus the equal-data specialist: intervals cross zero for 2D and 3D except a small loss on UniSVG official, and are clearly positive for plot metrics."></a></div>
+      <figcaption><b>Where the gains come from.</b> (a) Gain over SFT-clean when RL uses only one family's share of the TriCoder data (118, 71, and 47 steps) or all of it (TriCoder, 237 steps). (b) TriCoder minus the specialist trained on the same per-family data: ties on 2D and 3D except UniSVG official, clear wins on plots.</figcaption>
+    </figure>
+    <div class="kv">
+      <div><div class="big">cos &asymp; 0</div><div class="small">Cross-family policy gradients (+0.004, &minus;0.006 at the two SFT starts) are as orthogonal as two batches of the <i>same</i> family (+0.003, &minus;0.005): nothing for gradient surgery to fix.</div></div>
+      <div><div class="big" style="color:var(--cplot-ink)">+3.7 / +5.0 / +10.0</div><div class="small">MMOS of the generalist over the equal-data plot specialist (Python / R / LaTeX); it ties the 2D and 3D specialists on all metrics but UniSVG official.</div></div>
+      <div><div class="big" style="color:var(--c2d-ink)">2D &harr; plots</div><div class="small">2D and plot rewards lift each other (shared matplotlib and TikZ); R, absent from the 2D data, still improves. 3D gains come only from the 3D reward, with no transfer either way.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="collapse" class="alt" aria-labelledby="collapse-h">
+  <div class="wrap">
+    <span class="eyebrow">Analysis &middot; rule 1</span>
+    <h2 id="collapse-h">A truncated sampler with a full-softmax learner collapses</h2>
+    <p class="lede">For a tail token <i>b</i> outside the sampler's support, the expected logit update is exactly &minus;&eta;&nbsp;<span class="ovl">A</span><sub>h</sub>&nbsp;&pi;<sub>&theta;</sub>(<i>b</i>&thinsp;|&thinsp;<i>h</i>): nothing cancels it, so the tail gains mass whenever the mean advantage is negative, which long failing rollouts make typical.</p>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/fig_collapse.png" title="Open full-resolution figure"><img src="assets/figs/fig_collapse.png" width="2400" height="726" loading="lazy" alt="Panel a: a bar chart of next-token probabilities; tokens inside the sampler's top-k/top-p set are green, tail tokens outside it are hatched red with upward arrows, because they are never sampled and never penalized. Panel b: simulated tail mass over 400 updates; with a truncated sampler and full-softmax gradient the mass stays high and grows (red), a temperature mismatch alone is in between (orange), a truncated sampler with the gradient of log q is lower (purple), and one distribution drives the tail toward zero (green). Panels c to f: statistics of the first RL run against RL step; entropy rises from 0.3 to 1.0, gradient norm from 0.06 to 1.25, truncated responses from 0.4 to 16 percent, and mean reward falls from 0.67 to 0.50, all turning after step 85; a dashed line marks the collapse alarm at step 90."></a></div>
+      <figcaption><b>Collapse under a sampling&ndash;gradient mismatch.</b> (a) Tokens outside the sampler's support are never sampled, so they receive only an indirect logit update that raises them whenever the mean advantage is negative. (b) Expected-update simulation: tail mass shrinks when the learner differentiates what it samples, but stays large and eventually grows with a truncated sampler and the full-softmax gradient. (c&ndash;f) Our first RL run: entropy, gradient norm, and the rate of truncated responses rise together after step 85 while reward falls.</figcaption>
+    </figure>
+    <div class="callout">Before any aggregate statistic moved, the failure was visible in the programs: single-token errors in otherwise complete 3D programs (an identifier with a stray space, an indentation one space short) had doubled by step 80. After restarting with one untruncated distribution, garbled outputs vanished and runs reached step 237 without the collapse alarm firing.</div>
+  </div>
+</section>
+
+<section id="templates" aria-labelledby="templates-h">
+  <div class="wrap">
+    <span class="eyebrow">Analysis &middot; coverage</span>
+    <h2 id="templates-h">RL sharpens; it does not expand</h2>
+    <div class="two">
+      <div>
+        <p>Most gains come from removing unfinished and non-rendering outputs. Measured against its own start, RL makes 3D shapes from seen generators more accurate, but lowers the best-of-8 ceiling on exact geometry.</p>
+        <p>On 3D objects from <b>generators never seen in training</b>, the model retrieves a memorized program and adjusts its parameters: a sink becomes a bathroom sink, a star coral a honeycomb coral. We call this <b>template collapse</b>. It predates RL, and RL deepens it.</p>
+        <div class="kv" style="grid-template-columns:1fr 1fr;margin-top:6px">
+          <div><div class="big" style="color:var(--c3d-ink)">90.5%</div><div class="small">of outputs on held-out-generator image problems copy a training program (84.5% for SFT-orig)</div></div>
+          <div><div class="big" style="color:var(--c3d-ink)">162 / 178</div><div class="small">lines identical between the training program and TriCoder's program for an unseen star coral</div></div>
+        </div>
+        <p style="margin-top:16px">Test-time selection is cheap and helps: choosing among 8 samples by DINOv3 similarity of renders to the input views raises tight-geometry accuracy (Chamfer &le; 0.01) by 9&ndash;12 points. But neither selection, coverage-preserving RL, nor three data interventions produced correct new shapes.</p>
+      </div>
+      <figure>
+        <div class="frame"><a class="zoom" href="assets/figs/fig_copy.png" title="Open full-resolution figure"><img src="assets/figs/fig_copy.png" width="1500" height="1085" loading="lazy" alt="Template collapse example. Top: the input image of a star coral next to TriCoder's render, which looks like a honeycomb coral. Text: TriCoder writes a training program for a different coral and even names the honeycomb coral generator in its header; 162 of 178 lines are identical, 10-gram overlap 0.98. Bottom: the training program and TriCoder's program side by side; only the random seed line differs in the excerpt."></a></div>
+        <figcaption><b>Template collapse, one example.</b> For a generator never seen in training, TriCoder's program is a near-verbatim copy of one training program for a different coral: 162 of 178 lines are identical, and the program's own header still names the training generator.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="metrics" class="alt" aria-labelledby="metrics-h">
+  <div class="wrap">
+    <span class="eyebrow">Analysis &middot; test-time fitting and the 3D metrics</span>
+    <h2 id="metrics-h">A test-time fit helps, and the official 3D metrics reward silhouettes</h2>
+    <p class="lede">The geometry fit was chosen on the dev set with pre-registered rules, then run once on the image-to-3D test set (211 problems). It is a test-time method that uses the known camera: it fixes proportions, but it cannot change which object a program builds.</p>
+    <div class="kv">
+      <div><div class="big" style="color:var(--c3d-ink)">+14.4</div><div class="small">tight-Chamfer accuracy (CD &le; 0.01) from the fit on single TriCoder samples: 15.0 &rarr; 29.4 (95% interval [10.9, 18.0]); right-object rate 34.1 &rarr; 42.0.</div></div>
+      <div><div class="big" style="color:var(--c3d-ink)">+20.4</div><div class="small">on top of DINOv3 select@8 (SFT-clean, 8 samples): CD &le; 0.01 23.7 &rarr; 44.1, right-object rate 50.2 &rarr; 64.9, Uni3D 50.2 &rarr; 52.5.</div></div>
+      <div><div class="big">Visual hull</div><div class="small">carved from the four input views, with no model: right-object rate 72.0, Uni3D 46.2, CD &le; 0.01 39.8.</div></div>
+    </div>
+
+    <p class="table-cap" id="tt-table-cap"><b>Test-time pipeline on image-to-3D test (211 problems)</b>, frozen on dev and run once. RO: right object (CD &le; 0.05 and Uni3D &ge; 0.33). Single samples average three sampling seeds per problem.</p>
+    <div class="table-wrap">
+      <table aria-describedby="tt-table-cap">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Method</th><th scope="col">RO</th><th scope="col">Uni3D</th><th scope="col">CD &le; 0.01</th></tr></thead>
+        <tbody>
+          <tr><td class="fam-cell c3d">1 sample</td><td>TriCoder program</td><td>34.1</td><td>34.9</td><td>15.0</td></tr>
+          <tr><td class="fam-cell c3d">1 sample</td><td>TriCoder program + fit</td><td>42.0</td><td>36.5</td><td>29.4</td></tr>
+          <tr><td class="fam-cell c3d">8 samples</td><td>SFT-clean, DINOv3 select@8</td><td>50.2</td><td>50.2</td><td>23.7</td></tr>
+          <tr><td class="fam-cell c3d">8 samples</td><td>SFT-clean, DINOv3 select@8 + fit (best pipeline)</td><td>64.9</td><td class="best">52.5</td><td class="best">44.1</td></tr>
+          <tr><td class="fam-cell">No model</td><td>Visual hull from the four input views</td><td class="best">72.0</td><td>46.2</td><td>39.8</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">A model-free visual hull beats every single-sample model on all four official 3D metrics, and on unseen generators it beats even our best pipeline (8 samples + selection + fit) on Uni3D.</div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/fig_testtime.png" title="Open full-resolution figure"><img src="assets/figs/fig_testtime.png" width="2400" height="608" loading="lazy" alt="Test-time fitting on the dev set. Panel a: inputs, TriCoder's program, and the program after a global and a per-part geometry fit, with overlap against the input in color; one wrong object matches the silhouette while its Uni3D stays low. Panel b: right-object rate, Uni3D, and tight-Chamfer accuracy for each fit level. Panel c: selectors over the same eight SFT-clean samples; DINOv3 selection plus the fit is best among model-based methods, and a dashed line marks the higher score of a model-free visual hull."></a></div>
+      <figcaption><b>Test-time fitting, chosen on dev.</b> (a) Random dev outputs of TriCoder where the fit helps: the global fit fixes proportions and turns, the part fit moves and resizes pieces; bottom right, a wrong object whose silhouette the fit matches while Uni3D stays below 0.2. (b) Rule L, pooled over two RL checkpoints: the global and part levels pass, a smooth deformation (faded) is dropped. (c) Rule S on the same 8 SFT-clean samples: DINOv3 selection followed by the fit is best on RO; a model-free visual hull is higher still.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:34px">Proportions are nearly invisible to the official scores</h3>
+    <div class="kv" style="margin-top:8px">
+      <div><div class="big">0.10&ndash;0.13&sigma;</div><div class="small">Change in official Chamfer when a reference mesh is stretched 1.5&times; along one axis: about half the effect of swapping in a different object from the same generator.</div></div>
+      <div><div class="big">&tau; 0.32 &rarr; 0.18</div><div class="small">Within-problem &tau; between official Chamfer and Uni3D drops from seen to unseen generators: geometric rewards must be validated on seen generators.</div></div>
+      <div><div class="big">Next</div><div class="small">Closing the coverage gap for unseen objects, and metrics that see proportions and program correctness rather than silhouettes.</div></div>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/supp_gal_fit.png" title="Open full-resolution figure"><img src="assets/figs/supp_gal_fit.png" width="2400" height="2016" loading="lazy" alt="Gallery of the frozen fit on dev: twelve random problems, each with the input view, TriCoder's program, the program after the global fit and after the part fit, and the reference, labeled with Chamfer and Uni3D. Left, six cases with Uni3D at least 0.33 after the fit, such as a fern and a TV stand whose proportions are corrected. Right, six cases below 0.33, such as a pallet program that reaches a very low Chamfer while remaining a solid slab and a rack that becomes a flat panel."></a></div>
+      <figcaption><b>The frozen fit on dev</b> (random problems, one per generator). Every column is rendered at the input's azimuth; numbers are official Chamfer and Uni3D. The fit fixes proportions (Fern, TVStand, CeilingLight) but cannot change what the program builds: a pallet program reaches Chamfer 0.002 while still being a solid slab, and a rack becomes a flat panel with Chamfer 0.007.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/supp_gal_vh.png" title="Open full-resolution figure"><img src="assets/figs/supp_gal_vh.png" width="2400" height="1831" loading="lazy" alt="Gallery comparing a visual hull with TriCoder plus fit on ten random dev problems: input view, visual hull, TriCoder plus fit, and reference, each labeled with Chamfer and Uni3D. The hull is blocky with visible voxel steps but follows the silhouette, for example a pine leaf and a pineapple, where the fitted program builds the wrong shape."></a></div>
+      <figcaption><b>Visual hull vs. TriCoder + fit on dev</b> (random problems, one per generator). The hull is carved from the four input masks with no model; it has no parts and visible voxel steps, yet its Uni3D is higher than the fitted program's on 8 of these 10 problems (LeafPine: Chamfer 0.004 vs. 0.150; FruitPineapple: Uni3D 0.82 vs. 0.36).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="bibtex" aria-labelledby="bibtex-h">
+  <div class="wrap narrow">
+    <h2 id="bibtex-h">BibTeX</h2>
+    <div class="bib">
+      <button class="copy-btn" type="button" id="copy-bib" aria-label="Copy BibTeX to clipboard">Copy</button>
+<pre class="bibtex" id="bib-text" tabindex="0">@article{tu2026tricoder,
+  title   = {TriCoder: One Visual Coder for 3D Modeling,
+             2D Graphics, and Scientific Plots},
+  author  = {Tu, Yuanpeng and Wang, Zhe and Sun, Shanlin and Chen, Yunpeng},
+  journal = {arXiv preprint arXiv:<span data-cfg-text="eprint">TODO</span>},
+  year    = {2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">This page is fully self-contained: no external resources, fonts, or trackers.</div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('copy-bib');
+  var pre = document.getElementById('bib-text');
+  if (!btn || !pre) return;
+  function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done('Copied'); } catch (e) { done('Press Ctrl+C'); }
+  }
+  btn.addEventListener('click', function () {
+    var t = pre.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(function () { done('Copied'); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+<script>
+document.querySelectorAll('[data-cfg]').forEach(function (a) {
+  var v = window.PAGE_CONFIG[a.dataset.cfg];
+  if (v && v !== 'TODO') { a.href = v; } else { a.removeAttribute('href'); a.title = 'Coming soon'; }
+});
+document.querySelectorAll('[data-cfg-text]').forEach(function (e) { e.textContent = window.PAGE_CONFIG[e.dataset.cfgText]; });
+</script>
+</body>
+</html>
