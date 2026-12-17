@@ -1,516 +1,282 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">  
-  <style>
-    .tooltip {
-      position: relative;
-    }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuanpeng Tu</title>
+<meta name="description" content="Yuanpeng Tu, PhD student at The University of Hong Kong. Video/image generation, world simulation, visual code generation.">
+<link rel="icon" type="image/jpeg" href="images/hku_icon.jpeg">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-47054450-2"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','UA-47054450-2');</script>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-MQ25LJL');</script>
+<script>
+  // set theme before paint to avoid a flash
+  (function(){var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;})();
+</script>
+<style>
+:root{--bg:#fff;--fg:#1f1f1f;--muted:#6b6b6b;--line:#e6e6e6;--accent:#b509ac;--shadow:0 1px 3px rgba(0,0,0,.12)}
+[data-theme=dark]{--bg:#1c1c1d;--fg:#e8e8e8;--muted:#a0a0a0;--line:#343436;--accent:#2698ba;--shadow:0 1px 3px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--fg);font:300 17px/1.65 Roboto,system-ui,sans-serif;transition:background .2s,color .2s}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+b,strong{font-weight:500}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+nav .brand{font-size:20px;color:var(--fg);margin-right:auto;white-space:nowrap}
+nav .brand b{font-weight:700}
+nav a.l{color:var(--fg);font-weight:400}
+nav a.l:hover{color:var(--accent);text-decoration:none}
+#theme{background:none;border:0;color:var(--fg);cursor:pointer;font-size:19px;padding:4px;line-height:1}
+h1.name{font-size:52px;font-weight:300;margin:56px 0 4px;line-height:1.1}
+h1.name b{font-weight:700}
+.aff{color:var(--muted);margin:0 0 22px}
+.about{display:flex;gap:40px;align-items:flex-start}
+.about .bio{flex:1}
+.about .bio p{margin:0 0 14px}
+.about img{width:230px;border-radius:6px;box-shadow:var(--shadow)}
+.social{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.social a{border:1px solid var(--line);border-radius:999px;padding:3px 14px;font-size:15px;font-weight:400}
+.social a:hover{border-color:var(--accent);text-decoration:none}
+h2{font-size:34px;font-weight:300;margin:56px 0 18px}
+.news{width:100%;border-collapse:collapse}
+.news td{padding:7px 0;vertical-align:top}
+.news td.d{width:120px;font-weight:500;white-space:nowrap}
+details summary{cursor:pointer;color:var(--accent);margin:8px 0;list-style:none;font-weight:400}
+details summary::-webkit-details-marker{display:none}
+details[open] summary .more{display:none}
+details:not([open]) summary .less{display:none}
+.yr{text-align:right;font-size:40px;font-weight:300;color:var(--line);margin:28px 0 -8px;line-height:1}
+.pub{display:flex;gap:28px;padding:22px 0;border-bottom:1px solid var(--line)}
+.pub .th{flex:0 0 220px}
+.badge{display:block;text-align:center;color:#fff;font-size:13px;font-weight:700;border-radius:3px;padding:1px 0;margin-bottom:8px;letter-spacing:.3px}
+.pub .th img{width:220px;height:130px;object-fit:cover;border-radius:4px;box-shadow:var(--shadow);background:#fff;display:block}
+.pub .th img.contain{object-fit:contain}
+.pub .t{font-weight:500;font-size:18px;line-height:1.4;color:var(--fg)}
+.pub .a{margin:4px 0 2px}
+.pub .v{font-style:italic;color:var(--muted)}
+.btns{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.btns a{border:1px solid var(--fg);color:var(--fg);font-size:12.5px;font-weight:500;padding:2px 12px;border-radius:3px}
+.btns a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 22px 24px}
+.tl li::before{content:"";position:absolute;left:-7px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.tl .when{font-family:"Roboto Mono",monospace;font-size:14px;color:var(--muted)}
+.tl .org{font-weight:500}
+ul.plain{padding-left:20px;margin:0}
+ul.plain li{margin:4px 0}
+footer{margin-top:64px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+@media (max-width:720px){
+  nav a.l{display:none}
+  h1.name{font-size:38px;margin-top:32px}
+  .about{flex-direction:column-reverse;align-items:center}
+  .about img{width:180px}
+  .pub{flex-direction:column;gap:12px}
+  .pub .th,.pub .th img{width:100%;height:auto;flex:none}
+  .news td.d{width:90px}
+}
+</style>
+</head>
+<body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MQ25LJL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
-    .tooltip .tooltiptext {
-      visibility: hidden;
-      width: 100px;
-      background-color: white;
-      color: #000;
-      text-align: center;
-      border-radius: 6px;
-      padding: 5px 0;
+<nav><div class="wrap">
+  <a class="brand" href="#"><b>Yuanpeng</b> Tu</a>
+  <a class="l" href="#news">news</a>
+  <a class="l" href="#publications">publications</a>
+  <a class="l" href="#experience">experience</a>
+  <a class="l" href="#honors">honors</a>
+  <button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+</div></nav>
 
-      /* Position the tooltip */
-      position: absolute;
-      z-index: 1;
-      top: -5px;
-      left: 70%;
-    }
+<main class="wrap">
+  <h1 class="name"><b>Yuanpeng</b> Tu</h1>
+  <p class="aff">PhD Student &middot; Department of Computer Science, The University of Hong Kong</p>
 
-    .tooltip:hover .tooltiptext {
-      visibility: visible;
-      text-align: center;
-      font-size: 36px;
-    }
-
-    .tooltip .tooltiptext a {
-      color: #000;
-    }
-  </style>
-
-	<head>
-		<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-	
-		<title>Yuanpeng Tu</title>
-			
-    <!-- <link rel="icon" type="image/png" href="images/su_icon_1color.png"/> -->
-    <link rel="icon" type="image/jpeg" href="images/hku_icon.jpeg"/>
-
-		<!-- CSS -->
-    <link href="https://fonts.googleapis.com/css?family=Roboto" rel="stylesheet"/>
-    <link rel="stylesheet" href="css/style.css" type="text/css" media="screen"/>
-    <link rel="stylesheet" href="css/jquery.popup.css" type="text/css"/>
-		<!-- ENDS CSS -->
-
-    <!-- Global site tag (gtag.js) -Google Analytics -->
-      <script async src="https://www.googletagmanager.com/gtag/js?id=UA-47054450-2"></script>
-      <script>
-    window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-
-          gtag('config', 'UA-47054450-2');
-      </script>
-    <!-- End Global site tag (gtag.js) -Google Analytics -->
-
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-MQ25LJL');</script>
-    <!-- End Google Tag Manager -->
-
-	</head>	
-
-	<body>
-
-
-        <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-          <tr style="padding:0px">
-            <td style="padding:2.5%;width:63%;vertical-align:middle">
-              <p style="text-align:center">
-                <name>Yuanpeng Tu</name>
-              </p>
-		    <br/>
-		    <br/>
-              <p> I am a second-year PhD student in <a href="https://hszhao.github.io/#student">CVAIL Lab</a> of department of computer science, The University of Hong Kong fortunately supervised by <a href="https://hszhao.github.io/#student">Prof.Hengshuang Zhao</a>. 
-              </p> <br/>
-              <p> Prior to this, I received my Master and Bachelor degree from Tongji University fortunately supervised by <a href="https://vill.tongji.edu.cn/">Prof.Cairong Zhao</a>. 
-              </p>
-		<br/>
-              <p> My current research mainly focuses on video/image generation, robust learning (i.e., noisy labels), open-world/zero-shot perception, and label-efficient learning. Feel free to shoot an email to discuss with me if you have any
-		idea in these areas.
-              </p>
-		    <br/>
-              <p style="text-align:center">
-                <a href="mailto:tjtuyuanpeng@gmail.com">Email</a> &nbsp/&nbsp
-                <a href="https://scholar.google.com.sg/citations?hl=en&user=a70oH2wAAAAJ">Google Scholar</a> &nbsp/&nbsp
-                <a href="https://github.com/yuanpengtu/">Github</a>
-              </p>
-            </td>
-            <td style="padding:2.5%;width:40%;max-width:40%">
-		    <br/>
-		    <br/>
-		    <br/>
-              <a href="tuyuanpeng.jpg"><img style="width:80%;max-width:80%" alt="profile photo" src="tuyuanpeng.jpg" class="hoverZoomLink"></a>
-            </td>
-          </tr>
-        </tbody></table>
-
-		
-
-    <div id="info">
-
-      <div class="section">
-        <h1>News</h1><br/>
-
-        <ul>
-	  <li>[12/2026] Three new preprints released: <a href="tricoder/">TriCoder</a>, <a href="seer/">SEER</a> and <a href="draw2explain/">Draw2Explain</a>.</li>
-	  <li>[07/2025] I join ByteDance as a research intern.</li>
-	  <li>[03/2025] Three papers on open-vocabulary segmentation and AIGC are accepted by SIGGRAPH 2025.</li>
-	  <li>[07/2024] One paper on Noisy Cross-modal Retrieval is accepted by ACMMM 2024.</li>
-	  <li>[07/2024] One paper on 3D Anomaly Detection is accepted by ECCV 2024.</li>
-	  <li>[03/2024] I join DAMO Vision as a research intern.</li>   
-	  <li>[12/2023] One paper on Anomaly Segmentation is accepted by AAAI 2024.</li>
-	  <li>[09/2023] I start at HKU as a PhD student.</li>
-          <li>[05/2023] I am awarded the Outstanding graduates in Shanghai.</li>
-          <li>[03/2023] I join QCraft as a research intern.</li>        
-          <li>[02/2023] Two papers on noisy label learning are accepted by CVPR 2023.</li>
-          <li>[05/2022] We won the third place in <a href="https://codalab.lisn.upsaclay.fr/competitions/6781#learn_the_details">OOD-CV</a> competition in ECCV 2022.</li>
-          <li>[05/2022] One paper on noisy label learning is accepted by ECCV 2022 workshop.</li>
-          <li>[05/2022] One paper on person re-identificaition is accepted by ACMMM 2022 workshop.</li>		
-          <li>[08/2021] I join Tencent Youtu Lab as a research intern.</li>
-          <li>[08/2021] One paper on person re-identificaition is accepted by IEEE Transaction on Image Processing 2021.</li>
-        </ul>
+  <section class="about">
+    <div class="bio">
+      <p>I am a fourth-year PhD student in <a href="https://hszhao.github.io/#student">CVAIL Lab</a> of the Department of Computer Science, The University of Hong Kong, fortunately supervised by <a href="https://hszhao.github.io/#student">Prof. Hengshuang Zhao</a>. Prior to this, I received my Master's and Bachelor's degrees from Tongji University, fortunately supervised by <a href="https://vill.tongji.edu.cn/">Prof. Cairong Zhao</a>.</p>
+      <p>My research focuses on video/image generation, world simulation, and visual code generation, with earlier work on robust learning (i.e., noisy labels), open-world/zero-shot perception, and label-efficient learning. Feel free to shoot an email to discuss with me if you have any idea in these areas.</p>
+      <div class="social">
+        <a href="mailto:tjtuyuanpeng@gmail.com">Email</a>
+        <a href="https://scholar.google.com.sg/citations?hl=en&amp;user=a70oH2wAAAAJ">Google Scholar</a>
+        <a href="https://github.com/yuanpengtu/">GitHub</a>
       </div>
-
-
-      <div class="section">
-        <h1>Publications</h1><br/>
-        <table id="publications">
-
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/arxiv26_TriCoder.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  TriCoder: One Visual Coder for 3D Modeling, 2D Graphics, and Scientific Plots
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu</b>, Zhe Wang, Shanlin Sun, Yunpeng Chen.
-                </span>
-                <br/>
-                <b>Arxiv 2026</b>
-                <br/>
-		<a href="tricoder/">Project Page</a> 
-                <a href="https://github.com/yuanpengtu/TriCoder">Code</a>
-              </p>
-            </td>
-          </tr>
-
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/arxiv26_SEER.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  SEER: When Does Runtime Visual Feedback Help Software Repair?
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu</b>, Zhe Wang, Yunpeng Chen.
-                </span>
-                <br/>
-                <b>Arxiv 2026</b>
-                <br/>
-		<a href="seer/">Project Page</a> 
-                <a href="https://github.com/yuanpengtu/SEER">Code</a>
-              </p>
-            </td>
-          </tr>
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/arxiv26_Draw2Explain.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Draw2Explain: Can Image Generators Explain How Machines Work?
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu</b>.
-                </span>
-                <br/>
-                <b>Arxiv 2026</b>
-                <br/>
-		<a href="draw2explain/">Project Page</a> 
-                <a href="https://github.com/yuanpengtu/Draw2Explain">Code</a>
-              </p>
-            </td>
-          </tr>
-
-
-          
-
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/arxiv25_PlayerOne.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  PlayerOne: Egocentric World Simulator
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu</b>, Hao Luo, Xi Chen, Xiang Bai, Fan Wang, Hengshuang Zhao.
-                </span>
-                <br/>
-                <b>Arxiv 2025</b>
-                <br/>
-		<a href="https://playerone-hku.github.io/">Project Page</a> 
-                <a href="https://arxiv.org/abs/2506.09995">PDF</a> 
-		<a href="https://www.youtube.com/watch?v=OyvDTCIMYXU">Video</a> 
-                <a href="https://github.com/yuanpengtu/PlayerOne">Code</a> 
-              </p>
-            </td>
-          </tr>
-
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/siggraph25_VideoAnydoor.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  VideoAnydoor: High-fidelity Video Object Insertion with Precise Motion Control
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu</b>, Hao Luo, Xi Chen, Sihui Ji, Xiang Bai, Hengshuang Zhao.
-                </span>
-                <br/>
-                <b>SIGGRAPH 2025</b>
-                <br/>
-		<a href="https://videoanydoor.github.io/">Project Page</a>  
-                <a href="https://arxiv.org/pdf/2501.01427">PDF</a> 
-		<a href="https://www.youtube.com/watch?v=4YYGejumDfU">Video</a> 
-                <a href="https://github.com/yuanpengtu/VideoAnydoor">Code</a> 
-              </p>
-            </td>
-          </tr>
-
-
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/siggraph25_DreamMask.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  DreamMask: Boosting Open-vocabulary Panoptic Segmentation with Synthetic Data
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu</b>, Xi Chen, Ser-Nam Lim, Hengshuang Zhao.
-                </span>
-                <br/>
-                <b>SIGGRAPH 2025</b>
-                <br/>
-		<a href="https://yuanpengtu.github.io/Dreammask-Page/">Project Page</a> 
-                <a href="https://arxiv.org/abs/2501.02048">PDF</a> 
-                <a href="https://github.com/yuanpengtu/DreamMask">Code</a> 
-              </p>
-            </td>
-          </tr>
-		
-
-
-
-		
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/eccv24_lsfa.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Self-supervised Feature Adaptation for 3D Industrial Anomaly Detection
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu*</b>, Boshen Zhang*, Liang Liu*, Yuxi Li, Jiangning Zhang, Yabiao Wang, Chengjie Wang, Cai Rong Zhao.
-                </span>
-                <br/>
-                <b>ECCV 2024</b>
-                <br/>
-                <a href="https://arxiv.org/pdf/2401.03145">PDF</a> 
-                <a href="https://github.com/yuanpengtu/LSFA">Code</a> 
-              </p>
-            </td>
-          </tr>
-
-		
-         <tr>
-            <td id="publications-image">
-              <img src="images/aaai_sleeg.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Self-supervised Likelihood Estimation with Energy Guidance for Anomaly Segmentation in Urban Scenes
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu*</b>, Yuxi Li*, Boshen Zhang*, Liang Liu, Jiangning Zhang, Yabiao Wang, Cai Rong Zhao.
-                </span>
-                <br/>
-                <b>AAAI 2024</b>
-                <br/>
-                <a href="https://github.com/yuanpengtu/SLEEG/blob/main/AAAI_SLEEG.pdf">PDF</a> 
-                <a href="https://github.com/yuanpengtu/SLEEG">Code</a> 
-              </p>
-            </td>
-          </tr>
-		
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/cvpr23_dmlp.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Learning from noisy labels with decoupled meta label purifier
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu*</b>, Boshen Zhang*, Yuxi Li*, Liang Liu, Jian Li, Yabiao Wang, Chengjie Wang, Cai Rong Zhao.
-                </span>
-                <br/>
-                <b>CVPR 2023</b>
-                <br/>
-                <a href="http://openaccess.thecvf.com/content/CVPR2023/html/Tu_Learning_From_Noisy_Labels_With_Decoupled_Meta_Label_Purifier_CVPR_2023_paper.html">PDF</a> 
-                <a href="https://www.youtube.com/watch?v=2m2yONAhiuw">Video</a> 
-                <a href="https://github.com/yuanpengtu/DMLP">Code</a> 
-              </p>
-            </td>
-          </tr>
-
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/cvpr23_sanm.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Learning with Noisy labels via Self-supervised Adversarial Noisy Masking
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu*</b>, Boshen Zhang*, Yuxi Li*, Liang Liu, Jian Li, Yabiao Wang, Chengjie Wang, Cairong Zhao.
-                </span>
-                <br/>
-                <b>CVPR 2023</b>
-                <br/>
-                <a href="https://openaccess.thecvf.com/content/CVPR2023/papers/Tu_Learning_With_Noisy_Labels_via_Self-Supervised_Adversarial_Noisy_Masking_CVPR_2023_paper.pdf">PDF</a> 
-                <a href="https://www.youtube.com/watch?v=Y-auFnnQ-lw">Video</a> 
-                <a href="https://github.com/yuanpengtu/SANM">Code</a> 
-                
-              </p>
-            </td>
-          </tr>
-
-<!--           <tr>
-            <td id="publications-image">
-              <img src="papers/images/eccv22.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Learning from noisy labels with coarse-to-fine sample credibility modeling
-                </span>
-                <br/>
-                <span id="author">Boshen Zhang*, Yuxi Li*, Yuanpeng Tu*, Jinlong Peng, Yabiao Wang, Cunlin Wu, Yang Xiao, Cairong Zhao
-                </span>
-                <br/>
-                ECCV 2022 Workshop
-                <br/>
-                <a href="https://link.springer.com/chapter/10.1007/978-3-031-25063-7_2">PDF</a> 
-              </p>
-            </td>
-          </tr> -->
-
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/mm22.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Domain Camera Adaptation and Collaborative Multiple Feature Clustering for Unsupervised Person Re-ID
-                </span>
-                <br/>
-                <span id="author"><b>Yuanpeng Tu</b>
-                </span>
-                <br/>
-                <b>ACMMM 2022</b>
-                <br/>
-                <a href="https://dl.acm.org/doi/abs/10.1145/3552458.3556446">PDF</a> 
-              </p>
-            </td>
-          </tr>
-
-          <tr>
-            <td id="publications-image">
-              <img src="papers/images/siamh.png" height="100" width="100"/>
-            </td>
-            <td id="publications-info">
-              <p>
-                <span id="paper">
-                  Salience-guided iterative asymmetric mutual hashing for fast person re-identification
-                </span>
-                <br/>
-                <span id="author">Cairong Zhao*, <b>Yuanpeng Tu*</b>, Zhihui Lai, Fumin Shen, Heng Tao Shen, Duoqian Miao
-                </span>
-                <br/>
-                <b>TIP 2021</b>
-                <br/>
-                <a href="https://drive.google.com/file/u/0/d/1QQplgamIf-DGIAgSz_AwSxgvz6J8K5hz/view">PDF</a> 
-                <a href="https://github.com/Vill-Lab/2021-TIP-SIAMH">Code</a> 
-              </p>
-            </td>
-          </tr>
-
-
-        </table>
-      </div>
-
-      <div class="section">
-        <h1>Awards and Honors</h1><br/>
-
-        <ul>
-	  <li>HKU Postgraduate Scholarships</li>
-	  <li>China Electronics Society Outstanding Master Thesis Prize (2023)</li>	
-	  <li>Shanghai Computer Society Outstanding Master Thesis (2023)</li>
-          <li>Shanghai Outstanding Graduates (2023)</li>
-          <li>National Scholarship for Graduate Students (Rank 1/350)(2021)</li>
-          <li>Scholarship for outstanding Graduate Students (Rank 6/350)(2022)</li>
-          <li>Outstanding Graduate Students Certificate(2021/2022)</li>
-          <li>Scholarship for outstanding students, Tongji University, 2017 & 2018 & 2019</li>
-
-        </ul>
-      </div>
-
-
-      <div class="section">
-        <h1>Experiences</h1><br/>
-
-        <ul>
-	  <li>07/2025 - Now, Research Intern at ByteDance Seed.</li>
-	  <li>03/2024 - 06/2025, Research Intern at DAMO Vision.</li>
-          <li>03/2023 - 05/2023, Research Intern at QCraft.</li>
-          <li>08/2021 - 03/2023, Research Intern at Shanghai Tencent Youtu Lab.</li>
-        </ul>
-      </div>
-
-
-      <div class="section">
-        <h1>Contests</h1><br/>
-
-        <ul>
-          <li><b>3rd Place</b>, Out-of-distribution Detection Competition in ECCV2022.</li>
-          <li>Second Prize of "Huawei Cup" China Postgraduate Mathematical Modeling Competition(2020).</li>
-
-        </ul>
-      </div>
-
-
-      <div class="section">
-        <h1>Sevices</h1><br/>
-
-        <ul>
-          <li>Reviewer for CVPR, ICCV, ECCV, NeurIPS, AAAI, IJCV, TNNLS, TCSVT</li>
-        </ul>
-      </div>
-
     </div>
+    <a href="tuyuanpeng.jpg"><img src="tuyuanpeng.jpg" alt="Photo of Yuanpeng Tu"></a>
+  </section>
 
-	                    <div class="card-widget card-webinfo">
-                        <div class="card-content">
-                            <div class="item-headline">
-                                <i class="fa fa-line-chart" aria-hidden="true"></i>
-                            </div>
-                            <div class="webinfo">
-                                <p align="center"<a href="https://info.flagcounter.com/t8Md"><img src="https://s11.flagcounter.com/count2/t8Md/bg_FFFFFF/txt_000000/border_CCCCCC/columns_2/maxflags_10/viewers_0/labels_0/pageviews_0/flags_0/percent_0/" alt="Flag Counter" border="0"></a></p>
-                            </div>
-                        </div>
-                    </div>	
-		
-		
+  <h2 id="news">news</h2>
+  <table class="news"><tbody>
+    <tr><td class="d">Dec 2026</td><td>Three new preprints released: <a href="tricoder/">TriCoder</a>, <a href="seer/">SEER</a> and <a href="draw2explain/">Draw2Explain</a>.</td></tr>
+    <tr><td class="d">Jun 2026</td><td>I join <b>Meta</b> as a research scientist intern.</td></tr>
+    <tr><td class="d">Jul 2025</td><td>I join <b>ByteDance Seed</b> as a research intern.</td></tr>
+    <tr><td class="d">Mar 2025</td><td>Three papers on open-vocabulary segmentation and AIGC are accepted by SIGGRAPH 2025.</td></tr>
+    <tr><td class="d">Jul 2024</td><td>One paper on noisy cross-modal retrieval is accepted by ACMMM 2024.</td></tr>
+    <tr><td class="d">Jul 2024</td><td>One paper on 3D anomaly detection is accepted by ECCV 2024.</td></tr>
+  </tbody></table>
+  <details>
+    <summary><span class="more">show more &#9662;</span><span class="less">show less &#9652;</span></summary>
+    <table class="news"><tbody>
+      <tr><td class="d">Mar 2024</td><td>I join DAMO Vision as a research intern.</td></tr>
+      <tr><td class="d">Dec 2023</td><td>One paper on anomaly segmentation is accepted by AAAI 2024.</td></tr>
+      <tr><td class="d">Sep 2023</td><td>I start at HKU as a PhD student.</td></tr>
+      <tr><td class="d">May 2023</td><td>I am awarded the Outstanding Graduates in Shanghai.</td></tr>
+      <tr><td class="d">Mar 2023</td><td>I join QCraft as a research intern.</td></tr>
+      <tr><td class="d">Feb 2023</td><td>Two papers on noisy label learning are accepted by CVPR 2023.</td></tr>
+      <tr><td class="d">May 2022</td><td>We won the third place in the <a href="https://codalab.lisn.upsaclay.fr/competitions/6781#learn_the_details">OOD-CV</a> competition in ECCV 2022.</td></tr>
+      <tr><td class="d">May 2022</td><td>One paper on noisy label learning is accepted by ECCV 2022 workshop.</td></tr>
+      <tr><td class="d">May 2022</td><td>One paper on person re-identification is accepted by ACMMM 2022 workshop.</td></tr>
+      <tr><td class="d">Aug 2021</td><td>I join Tencent Youtu Lab as a research intern.</td></tr>
+      <tr><td class="d">Aug 2021</td><td>One paper on person re-identification is accepted by IEEE Transactions on Image Processing 2021.</td></tr>
+    </tbody></table>
+  </details>
 
-    <table width="100%" align="center" border="0" cellspacing="0" cellpadding="20">
-      <tr>
-        <td>
-          <p align="left">
-            <font size="2">
-              <a href="https://people.eecs.berkeley.edu/~barron/">Website template courtesy</a>
-            </font>
-          </p>
-        </td>
-      </tr>
-    </table>
+  <h2 id="publications">publications</h2>
+  <p style="color:var(--muted);margin-top:-8px">* equal contribution</p>
 
-    <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MQ25LJL"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
+  <div class="yr">2026</div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#7a7a7a">arXiv</span><a href="tricoder/"><img src="images/thumbs/tricoder.jpg" alt="TriCoder teaser" loading="lazy"></a></div>
+    <div><div class="t">TriCoder: One Visual Coder for 3D Modeling, 2D Graphics, and Scientific Plots</div>
+      <div class="a"><b>Yuanpeng Tu</b>, Zhe Wang, Shanlin Sun, Yunpeng Chen</div>
+      <div class="v">arXiv, 2026</div>
+      <div class="btns"><a href="tricoder/">Project Page</a><a href="https://github.com/yuanpengtu/TriCoder">Code</a></div></div>
+  </div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#7a7a7a">arXiv</span><a href="seer/"><img src="images/thumbs/seer.jpg" alt="SEER teaser" loading="lazy"></a></div>
+    <div><div class="t">SEER: When Does Runtime Visual Feedback Help Software Repair?</div>
+      <div class="a"><b>Yuanpeng Tu</b>, Zhe Wang, Yunpeng Chen</div>
+      <div class="v">arXiv, 2026</div>
+      <div class="btns"><a href="seer/">Project Page</a><a href="https://github.com/yuanpengtu/SEER">Code</a></div></div>
+  </div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#7a7a7a">arXiv</span><a href="draw2explain/"><img src="images/thumbs/draw2explain.jpg" alt="Draw2Explain teaser" loading="lazy"></a></div>
+    <div><div class="t">Draw2Explain: Can Image Generators Explain How Machines Work?</div>
+      <div class="a"><b>Yuanpeng Tu</b></div>
+      <div class="v">arXiv, 2026</div>
+      <div class="btns"><a href="draw2explain/">Project Page</a><a href="https://github.com/yuanpengtu/Draw2Explain">Code</a></div></div>
+  </div>
 
-	</body>
+  <div class="yr">2025</div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#7a7a7a">arXiv</span><a href="https://playerone-hku.github.io/"><img src="images/thumbs/playerone.jpg" alt="PlayerOne teaser" loading="lazy"></a></div>
+    <div><div class="t">PlayerOne: Egocentric World Simulator</div>
+      <div class="a"><b>Yuanpeng Tu</b>, Hao Luo, Xi Chen, Xiang Bai, Fan Wang, Hengshuang Zhao</div>
+      <div class="v">arXiv, 2025</div>
+      <div class="btns"><a href="https://playerone-hku.github.io/">Project Page</a><a href="https://arxiv.org/abs/2506.09995">PDF</a><a href="https://www.youtube.com/watch?v=OyvDTCIMYXU">Video</a><a href="https://github.com/yuanpengtu/PlayerOne">Code</a></div></div>
+  </div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#c0392b">SIGGRAPH</span><a href="https://videoanydoor.github.io/"><img src="images/thumbs/videoanydoor.jpg" alt="VideoAnydoor teaser" loading="lazy"></a></div>
+    <div><div class="t">VideoAnydoor: High-fidelity Video Object Insertion with Precise Motion Control</div>
+      <div class="a"><b>Yuanpeng Tu</b>, Hao Luo, Xi Chen, Sihui Ji, Xiang Bai, Hengshuang Zhao</div>
+      <div class="v">SIGGRAPH, 2025</div>
+      <div class="btns"><a href="https://videoanydoor.github.io/">Project Page</a><a href="https://arxiv.org/pdf/2501.01427">PDF</a><a href="https://www.youtube.com/watch?v=4YYGejumDfU">Video</a><a href="https://github.com/yuanpengtu/VideoAnydoor">Code</a></div></div>
+  </div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#c0392b">SIGGRAPH</span><a href="https://yuanpengtu.github.io/Dreammask-Page/"><img src="images/thumbs/dreammask.jpg" alt="DreamMask teaser" loading="lazy"></a></div>
+    <div><div class="t">DreamMask: Boosting Open-vocabulary Panoptic Segmentation with Synthetic Data</div>
+      <div class="a"><b>Yuanpeng Tu</b>, Xi Chen, Ser-Nam Lim, Hengshuang Zhao</div>
+      <div class="v">SIGGRAPH, 2025</div>
+      <div class="btns"><a href="https://yuanpengtu.github.io/Dreammask-Page/">Project Page</a><a href="https://arxiv.org/abs/2501.02048">PDF</a><a href="https://github.com/yuanpengtu/DreamMask">Code</a></div></div>
+  </div>
+
+  <div class="yr">2024</div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#1f6f43">ECCV</span><img class="contain" src="images/thumbs/lsfa.jpg" alt="LSFA overview" loading="lazy"></div>
+    <div><div class="t">Self-supervised Feature Adaptation for 3D Industrial Anomaly Detection</div>
+      <div class="a"><b>Yuanpeng Tu*</b>, Boshen Zhang*, Liang Liu*, Yuxi Li, Jiangning Zhang, Yabiao Wang, Chengjie Wang, Cairong Zhao</div>
+      <div class="v">ECCV, 2024</div>
+      <div class="btns"><a href="https://arxiv.org/pdf/2401.03145">PDF</a><a href="https://github.com/yuanpengtu/LSFA">Code</a></div></div>
+  </div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#d35400">AAAI</span><img class="contain" src="images/thumbs/sleeg.jpg" alt="SLEEG overview" loading="lazy"></div>
+    <div><div class="t">Self-supervised Likelihood Estimation with Energy Guidance for Anomaly Segmentation in Urban Scenes</div>
+      <div class="a"><b>Yuanpeng Tu*</b>, Yuxi Li*, Boshen Zhang*, Liang Liu, Jiangning Zhang, Yabiao Wang, Cairong Zhao</div>
+      <div class="v">AAAI, 2024</div>
+      <div class="btns"><a href="https://github.com/yuanpengtu/SLEEG/blob/main/AAAI_SLEEG.pdf">PDF</a><a href="https://github.com/yuanpengtu/SLEEG">Code</a></div></div>
+  </div>
+
+  <div class="yr">2023</div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#1d4e89">CVPR</span><img class="contain" src="images/thumbs/dmlp.jpg" alt="DMLP overview" loading="lazy"></div>
+    <div><div class="t">Learning from Noisy Labels with Decoupled Meta Label Purifier</div>
+      <div class="a"><b>Yuanpeng Tu*</b>, Boshen Zhang*, Yuxi Li*, Liang Liu, Jian Li, Yabiao Wang, Chengjie Wang, Cairong Zhao</div>
+      <div class="v">CVPR, 2023</div>
+      <div class="btns"><a href="http://openaccess.thecvf.com/content/CVPR2023/html/Tu_Learning_From_Noisy_Labels_With_Decoupled_Meta_Label_Purifier_CVPR_2023_paper.html">PDF</a><a href="https://www.youtube.com/watch?v=2m2yONAhiuw">Video</a><a href="https://github.com/yuanpengtu/DMLP">Code</a></div></div>
+  </div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#1d4e89">CVPR</span><img class="contain" src="images/thumbs/sanm.jpg" alt="SANM overview" loading="lazy"></div>
+    <div><div class="t">Learning with Noisy Labels via Self-supervised Adversarial Noisy Masking</div>
+      <div class="a"><b>Yuanpeng Tu*</b>, Boshen Zhang*, Yuxi Li*, Liang Liu, Jian Li, Yabiao Wang, Chengjie Wang, Cairong Zhao</div>
+      <div class="v">CVPR, 2023</div>
+      <div class="btns"><a href="https://openaccess.thecvf.com/content/CVPR2023/papers/Tu_Learning_With_Noisy_Labels_via_Self-Supervised_Adversarial_Noisy_Masking_CVPR_2023_paper.pdf">PDF</a><a href="https://www.youtube.com/watch?v=Y-auFnnQ-lw">Video</a><a href="https://github.com/yuanpengtu/SANM">Code</a></div></div>
+  </div>
+
+  <div class="yr">2022</div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#6c3483">ACMMM</span><img class="contain" src="images/thumbs/mm22.jpg" alt="Method overview" loading="lazy"></div>
+    <div><div class="t">Domain Camera Adaptation and Collaborative Multiple Feature Clustering for Unsupervised Person Re-ID</div>
+      <div class="a"><b>Yuanpeng Tu</b></div>
+      <div class="v">ACMMM, 2022</div>
+      <div class="btns"><a href="https://dl.acm.org/doi/abs/10.1145/3552458.3556446">PDF</a></div></div>
+  </div>
+
+  <div class="yr">2021</div>
+  <div class="pub">
+    <div class="th"><span class="badge" style="background:#117a8b">TIP</span><img class="contain" src="images/thumbs/siamh.jpg" alt="SIAMH overview" loading="lazy"></div>
+    <div><div class="t">Salience-guided Iterative Asymmetric Mutual Hashing for Fast Person Re-identification</div>
+      <div class="a">Cairong Zhao*, <b>Yuanpeng Tu*</b>, Zhihui Lai, Fumin Shen, Heng Tao Shen, Duoqian Miao</div>
+      <div class="v">IEEE Transactions on Image Processing (TIP), 2021</div>
+      <div class="btns"><a href="https://drive.google.com/file/u/0/d/1QQplgamIf-DGIAgSz_AwSxgvz6J8K5hz/view">PDF</a><a href="https://github.com/Vill-Lab/2021-TIP-SIAMH">Code</a></div></div>
+  </div>
+
+  <h2 id="experience">experience</h2>
+  <ul class="tl">
+    <li><div class="when">06/2026 &ndash; Now</div><div class="org">Meta</div><div>Research Scientist Intern</div></li>
+    <li><div class="when">07/2025 &ndash; 05/2026</div><div class="org">ByteDance Seed</div><div>Research Intern</div></li>
+    <li><div class="when">03/2024 &ndash; 06/2025</div><div class="org">DAMO Vision, Alibaba</div><div>Research Intern</div></li>
+    <li><div class="when">03/2023 &ndash; 05/2023</div><div class="org">QCraft</div><div>Research Intern</div></li>
+    <li><div class="when">08/2021 &ndash; 03/2023</div><div class="org">Tencent Youtu Lab, Shanghai</div><div>Research Intern</div></li>
+  </ul>
+
+  <h2 id="honors">awards &amp; honors</h2>
+  <ul class="plain">
+    <li>HKU Postgraduate Scholarships</li>
+    <li>China Electronics Society Outstanding Master Thesis Prize (2023)</li>
+    <li>Shanghai Computer Society Outstanding Master Thesis (2023)</li>
+    <li>Shanghai Outstanding Graduates (2023)</li>
+    <li>National Scholarship for Graduate Students (Rank 1/350) (2021)</li>
+    <li>Scholarship for Outstanding Graduate Students (Rank 6/350) (2022)</li>
+    <li>Outstanding Graduate Students Certificate (2021/2022)</li>
+    <li>Scholarship for Outstanding Students, Tongji University (2017, 2018, 2019)</li>
+  </ul>
+
+  <h2>contests</h2>
+  <ul class="plain">
+    <li><b>3rd Place</b>, Out-of-distribution Detection Competition, ECCV 2022</li>
+    <li>Second Prize, &ldquo;Huawei Cup&rdquo; China Postgraduate Mathematical Modeling Competition (2020)</li>
+  </ul>
+
+  <h2>services</h2>
+  <ul class="plain">
+    <li>Reviewer for CVPR, ICCV, ECCV, NeurIPS, AAAI, IJCV, TNNLS, TCSVT</li>
+  </ul>
+
+  <footer>
+    <span>&copy; 2026 Yuanpeng Tu. Hosted by GitHub Pages.</span>
+    <a href="https://info.flagcounter.com/t8Md"><img src="https://s11.flagcounter.com/count2/t8Md/bg_FFFFFF/txt_000000/border_CCCCCC/columns_2/maxflags_10/viewers_0/labels_0/pageviews_0/flags_0/percent_0/" alt="Flag Counter" height="60"></a>
+  </footer>
+</main>
+
+<script>
+document.getElementById('theme').onclick=function(){
+  var t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=t;localStorage.setItem('theme',t);
+};
+</script>
+</body>
 </html>
