@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Hint2Gen: code-structured SVG/HTML hints bridge VLM/LLM reasoning and image generation, plus the Reason2Gen benchmark for reasoning-aware generation (CVPR 2026).">
+<title>Hint2Gen: Bridging Understanding and Generation via Code-structured Hints</title>
+<link rel="stylesheet" href="assets/style.css">
+<!-- page links -->
+<script>
+window.PAGE_CONFIG = {
+  paper:  "https://openaccess.thecvf.com/content/CVPR2026/papers/Tu_Hint2Gen_Bridging_Understanding_and_Generation_via_Code-structured_Hints_CVPR_2026_paper.pdf",
+  poster: "https://cvpr.thecvf.com/virtual/2026/poster/39823",
+  code:   "https://github.com/yuanpengtu/Hint2Gen",
+  data:   "https://huggingface.co/datasets/Tuyuanpeng/Reason2Gen",
+};
+</script>
+<style>
+a[data-cfg]:not([href]){opacity:.45;cursor:not-allowed}
+.hero h1 .ac { color: var(--accent); }
+.hero .authors a { color: var(--ink); text-decoration: none; }
+.hero .authors a:hover { text-decoration: underline; }
+.hero .note { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.quant thead th { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.quant th:nth-child(2), .quant td:nth-child(2) { text-align: right; }
+.quant tr.ours td { background: var(--c3d-bg); }
+.quant tr.sep td { border-top: 2px solid var(--line); }
+.quant tr.grp td { text-align: left; font-size: 13px; font-style: italic; color: var(--ink-3); background: var(--bg-soft); padding-top: 6px; padding-bottom: 6px; }
+.quant tr.hint td { background: var(--bg-softer); }
+.quant.abl td:first-child { min-width: 200px; }
+.dims th:nth-child(n), .dims td:nth-child(n) { text-align: left; }
+.dims td:first-child { white-space: normal; min-width: 150px; }
+.dims td:last-child { white-space: normal; min-width: 220px; }
+.dims td:nth-child(2) { color: var(--ink-3); }
+@media (max-width: 720px) { .dims th:nth-child(2), .dims td:nth-child(2) { display: none; } .dims td:first-child, .dims td:last-child { min-width: 0; } .dims th, .dims td { padding: 8px 10px; } }
+.hero .links-sub { margin: 8px 0 0; font-size: 14px; color: var(--ink-3); }
+</style>
+<!-- ======================================================================================= -->
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span style="background:#2a78d6" aria-hidden="true"></span><span style="background:#1baf7a" aria-hidden="true"></span><span style="background:#eb6834" aria-hidden="true"></span> Hint2Gen</a>
+    <a class="nl" href="#abstract">Abstract</a>
+    <a class="nl" href="#method">Method</a>
+    <a class="nl" href="#data">Data</a>
+    <a class="nl" href="#benchmark">Reason2Gen</a>
+    <a class="nl" href="#results">Results</a>
+    <a class="nl" href="#bibtex">BibTeX</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1><span class="ac">Hint2Gen</span></h1>
+    <p class="subtitle">Bridging Understanding and Generation via Code-structured Hints</p>
+    <p class="authors">
+      <a href="../">Yuanpeng Tu</a><sup>1,2*</sup>,
+      Yunpeng Chen<sup>2</sup>,
+      <a href="https://xavierchen34.github.io/">Xi Chen</a><sup>1</sup>,
+      Liang Li<sup>2</sup>,
+      <a href="https://hszhao.github.io/">Hengshuang Zhao</a><sup>1,&dagger;</sup>
+    </p>
+    <p class="venue"><sup>1</sup>The University of Hong Kong &middot; <sup>2</sup>ByteDance Seed</p>
+    <p class="note">*Work during ByteDance internship &middot; &dagger;Corresponding author</p>
+
+    <div class="chips" aria-label="Venue">
+      <span class="chip c3d">CVPR 2026 &middot; Poster</span>
+    </div>
+
+    <div class="buttons">
+      <a class="btn" data-cfg="paper">📄 Paper</a>
+      <a class="btn" data-cfg="poster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>Poster</a>
+      <a class="btn" data-cfg="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>Code</a>
+      <a class="btn" data-cfg="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/></svg>Reason2Gen Benchmark</a>
+    </div>
+
+    <div class="tldr">
+      <p><strong class="lab">TL;DR</strong>VLMs/LLMs can solve mazes and puzzles but cannot draw the answer; image generators can draw but do not reason. Hint2Gen lets a VLM/LLM write the solution as <b>SVG/HTML code</b>, renders it into a <b>hint image</b>, and conditions a FLUX.1 Kontext model on it. We also release <b>Reason2Gen</b>, a 3,300-sample benchmark of 22 reasoning-intensive generation tasks.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="teaser" aria-labelledby="teaser-h">
+  <div class="wrap">
+    <h2 id="teaser-h" class="visually-hidden">Teaser figure</h2>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/teaser.webp" title="Open full-resolution figure"><img src="assets/figs/teaser.webp" width="2059" height="1197" alt="Top: a VLM/LLM such as Qwen-VL, GPT-5 or Gemini solves a maze and its rendered answer is correct, while MLLM image generators such as Nano Banana, GPT-4o and Qwen-Image-Edit draw a wrong path; Hint2Gen feeds the input image and a structured hint from a VLM/LLM into an MLLM to get the correct output. Bottom left: example tasks of the Reason2Gen benchmark grouped into path connectivity, spatial assembly, pattern induction, pattern match, comparison, commonsense and strategy planning. Bottom middle: a radial bar chart of accuracy per dimension for FLUX.1 Kontext, Nano Banana, GPT-Image, Seedream 4.0, Qwen-Image and Hint2Gen. Bottom right: hint image, Hint2Gen output and GPT-4o output for drawing a maze path, completing a match-3 board and drawing a ball trajectory after three bounces."></a></div>
+      <figcaption><b>Overview of our work.</b> <i>Top:</i> Motivation of our work Hint2Gen. Code-structured hints generated by existing VLM/LLMs can be leveraged as a bridge to boost the performance of existing generation models in reasoning-related generation. <i>Left:</i> Our constructed Reason2Gen benchmark covering 22 categories across 7 core reasoning dimensions. <i>Right:</i> Our model can accurately generate correct results based on the given hints and demonstrates superior performance against all of these leading closed-source and open-source systems.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="abstract" class="alt" aria-labelledby="abstract-h">
+  <div class="wrap narrow">
+    <h2 id="abstract-h">Abstract</h2>
+    <p>Recent unified models have made remarkable strides, yet they consistently fail on reasoning-intensive tasks, <i>i.e.</i>, solving mazes. Intriguingly, we find that vision-language models (VLMs) and large language models (LLMs) can accurately solve these tasks, but cannot generate the corresponding images because they lack a structured visual output interface. This reveals that the core bottleneck is not reasoning capacity, but the lack of a structured interface to translate high-level reasoning into precise visual output. To bridge this gap, we propose using code-structured visual hints (<i>i.e.</i>, SVG/HTML) overlays that explicitly encode reasoning steps directly on the image plane. Accordingly, we develop a data construction pipeline that can generate high-quality code-structured hints for existing datasets and train a model called Hint2Gen based on FLUX.1 Kontext to condition its generation on such hints. To evaluate the effectiveness of our approach, we introduce Reason2Gen, a benchmark comprising 3,300 samples spanning 22 categories across 7 core dimensions, including path connectivity, spatial assembly, etc. Extensive experiments demonstrate that even simply providing such hints as extra inputs&mdash;without any retraining&mdash;boosts their performance. And our model outperforms all leading open-source/closed-source methods on reasoning-aware generation across all dimensions.</p>
+  </div>
+</section>
+
+<section id="method" aria-labelledby="method-h">
+  <div class="wrap">
+    <span class="eyebrow">Method</span>
+    <h2 id="method-h">Code-structured hints as the bridge between reasoning and rendering</h2>
+    <p class="lede">VLMs/LLMs excel at reasoning but cannot render, while generative models can render but lack reasoning. SVG/HTML is an executable visual language that carries the reasoning of the former to the latter.</p>
+
+    <div class="recipe" role="list">
+      <div role="listitem"><div class="k">Reasoner</div><div class="v">VLM / LLM writes SVG/HTML</div><div class="d">Spatial layouts, geometric constraints or editing cues (arrows, labels, boxes) encoded as code.</div></div>
+      <div role="listitem"><div class="k">Hint image</div><div class="v">Rasterized overlay</div><div class="d">The snippet is rendered and overlaid on the input image; for text-to-image it is drawn on a blank canvas.</div></div>
+      <div role="listitem"><div class="k">Generator</div><div class="v">FLUX.1 Kontext + LoRA</div><div class="d">CLIP encoder replaced by Qwen2.5-VL-7B; images at about 512&times;512 with native aspect ratios.</div></div>
+      <div role="listitem"><div class="k">Conditioning</div><div class="v">Hint latent added</div><div class="d">The hint is encoded by the same VAE and its latent is added to the noised input latent at every timestep.</div></div>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/motivation_pipeline.webp" title="Open full-resolution figure"><img src="assets/figs/motivation_pipeline.webp" width="2057" height="649" loading="lazy" alt="(a) A matching-and-pattern puzzle: Gemini, GPT-5 and Qwen-VL describe the correct answer in text but cannot generate an image; Nano Banana, GPT-4o and Qwen-Image-Edit generate images with poor reasoning; with an HTML/SVG hint rendered by an LLM/VLM into paired original and hint images, an MLLM produces the correct output. (b) Training pipeline: the instruction goes through a text encoder into text latents; question and hint images go through a VAE encoder, and the hint latent is added to the noised question latent; a frozen FLUX.1 Kontext with LoRA denoises it and a VAE decoder produces the output."></a></div>
+      <figcaption><b>(a) Motivation of our Hint2Gen.</b> We bridge the gap between understanding and generation by leveraging code-structured visual hints&mdash;specifically SVG/HTML&mdash;to enhance the reasoning capabilities of existing multimodal large language models (MLLMs). <b>(b) The overview of our training pipeline.</b> We build upon FLUX.1 Kontext to develop a hint-guided image generation framework, in which hint latents are injected into the noised question latent to provide conditioning.</figcaption>
+    </figure>
+
+    <div class="two" style="margin-top:30px">
+      <div>
+        <h3>Prompting with hints</h3>
+        <p>Leading closed- and open-source unified models produce visually plausible images that still violate logical, spatial or rule-based constraints, such as rotating an object around the wrong pivot or removing an item without preserving its surroundings. VLMs and LLMs solve the same tasks and localize precisely, but their outputs are text. Hint2Gen prompts a VLM or LLM for an SVG/HTML snippet, rasterizes it over the input image to form a hint image, and feeds the original and hint images jointly to the generator.</p>
+      </div>
+      <div>
+        <h3>Hint-conditioned generation</h3>
+        <p>Existing MLLMs are not trained to read such hints, so injecting them directly gives limited gains. Hint2Gen keeps the FLUX.1 Kontext design: text and image tokens are concatenated and processed with joint attention. The rasterized hint, marking editable regions or transformation cues (rotation arrows, deletion masks), is encoded by the shared VAE and its latent is added to the noised input latent at every diffusion timestep. This minimal change injects strong spatial priors without altering the base model.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="data" class="alt" aria-labelledby="data-h">
+  <div class="wrap">
+    <span class="eyebrow">Training data</span>
+    <h2 id="data-h">Automatic construction of hint&ndash;instruction&ndash;answer data</h2>
+    <p class="lede">About 100K natural-image samples and 20K web-rendered reasoning-intensive examples.</p>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/data_pipeline.webp" title="Open full-resolution figure"><img src="assets/figs/data_pipeline.webp" width="2063" height="970" loading="lazy" alt="Dataset construction pipeline. An instruction asks GPT-5 for a standalone HTML Zuma-style marble shooter; another asks GPT-5 to refine a colored hint overlay that turns an original image into an edited one. Source and target images for editing and text-to-image go to GPT-5, which writes structured code; the code is rendered and aligned with the difference map into hint images; IoU filtering and Gemini checks select the final dataset of hint, question and answer images."></a></div>
+      <figcaption><b>Dataset construction pipeline.</b> Our dataset combines natural and web-generated images. For natural images, GPT-5 generates HTML-based hints from the source, edited/target, and difference images along with instructions; for web-generated images, models directly produce problem&ndash;hint&ndash;answer triplets. A multi-stage filter selects spatially precise, semantically coherent hints to form the final dataset.</figcaption>
+    </figure>
+    <div class="two" style="margin-top:26px">
+      <div>
+        <h3>Natural and web-rendered sources</h3>
+        <p>For editing pairs, a coordinate grid is overlaid on the original image; the pixel-wise difference to the edited image is thresholded, refined and merged into compact changed regions. GPT-5 receives the gridded original, edited image, difference mask and instruction, and writes HTML hints (arrows, labels, boxes) over the modified regions. For text-to-image, GPT-5 uses the prompt, target image and an edge map. To add strong reasoning demands, 10 logic-intensive HTML scenarios (<i>e.g.</i> Gomoku, Xiangqi, chess, Sudoku, Zuma) are synthesized, for which GPT-5 outputs pixel-aligned problem, hint and answer images rendered in-browser.</p>
+      </div>
+      <div>
+        <h3>Post-processing and filtering</h3>
+        <p>A zero-token post-alignment step densifies SVG/HTML shapes, snaps vertices to the nearest changed pixels using the difference mask, and corrects global shifts by center-of-mass alignment. Samples whose rendered hint has low IoU with the ground-truth region of interest (from the difference mask or edge map) are discarded, and Gemini-2.5 Pro then checks the remaining hints for semantic relevance, visual clarity and reasoning fidelity.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="benchmark" aria-labelledby="benchmark-h">
+  <div class="wrap">
+    <span class="eyebrow">Benchmark</span>
+    <h2 id="benchmark-h">Reason2Gen: 3,300 samples, 22 tasks, 7 reasoning dimensions</h2>
+    <p class="lede">11 categories are manually curated from real-world sources such as Pexels and Shutterstock, and 11 are procedurally generated by rendering interactive HTML scenes with GPT-5. Every sample is validated by GPT-5 and human annotators. Download: <a href="https://huggingface.co/datasets/Tuyuanpeng/Reason2Gen">Reason2Gen</a> &middot; <a href="https://huggingface.co/datasets/Tuyuanpeng/Reason2Gen_Full">Reason2Gen_Full</a> &middot; <a href="https://huggingface.co/datasets/Tuyuanpeng/Output_Reason2Gen">Output_Reason2Gen</a>.</p>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/benchmark.webp" title="Open full-resolution figure"><img src="assets/figs/benchmark.webp" width="2043" height="868" loading="lazy" alt="(a) Benchmark construction: manual collection from Pinterest, Pexels, Shutterstock and ABCya, plus code-based generation where GPT-5 writes HTML simulating games such as Sudoku with question and answer; after filtering and re-organizing, GPT-5 produces a hint and an instruction for each sample, grouped into Path, Assembly, Pattern, Match, Comparison, Commonsense and Strategy. (b) Evaluation protocol: a question and an optional hint are given to models such as Nano Banana, Qwen-Image-Edit and GPT-4o, and GPT-5 judges the result's correctness against the ground truth."></a></div>
+      <figcaption><b>Benchmark construction and evaluation workflow.</b> The benchmark contains both manually-collected and HTML-rendered data. We group these data into seven high-level reasoning dimensions to evaluate these models from a more comprehensive view. For the evaluation protocol, we adopt a LLM-as-a-judge paradigm using GPT-5 as the evaluator.</figcaption>
+    </figure>
+
+    <div class="table-wrap" style="margin-top:26px">
+      <table class="quant dims">
+        <caption><b>The seven reasoning dimensions</b> and the 22 tasks they group (column names used in the tables below).</caption>
+        <thead><tr><th scope="col">Dimension</th><th scope="col">Column</th><th scope="col">Tasks</th></tr></thead>
+        <tbody>
+          <tr><td>Path and connectivity reasoning</td><td>Path</td><td>waterpipe connection, box moving, ball trajectory prediction, maze solving, car parking</td></tr>
+          <tr><td>Geometric assembly and spatial imagination</td><td>Assembly</td><td>tangram, spatial perspective generation</td></tr>
+          <tr><td>Rule-based reasoning and pattern induction</td><td>Pattern</td><td>visual logic puzzles, clock-time reasoning, reasoning connection</td></tr>
+          <tr><td>Rapid pattern matching and elimination</td><td>Match</td><td>Tetris, Zuma-style elimination</td></tr>
+          <tr><td>Detail comparison and visual retrieval</td><td>Comparison</td><td>spot-the-difference, disappearance detection</td></tr>
+          <tr><td>Language and commonsense reasoning</td><td>Commonsense</td><td>word-search puzzles, Sudoku</td></tr>
+          <tr><td>Strategic planning with long-horizon reasoning</td><td>Strategy</td><td>light placement, Tower of Hanoi, Gobang, chess, Chinese chess, Klotski</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tiles-note">Evaluation: GPT-5 judges each output against the ground-truth target and the instruction (instruction consistency and correctness) with a 0/1 score; accuracy is the mean over samples, averaged over three independent runs.</p>
+  </div>
+</section>
+
+<section id="results" class="alt" aria-labelledby="results-h">
+  <div class="wrap">
+    <span class="eyebrow">Results</span>
+    <h2 id="results-h">Reasoning-aware generation on Reason2Gen</h2>
+    <p class="lede">Closed-source models lead the no-hint baselines, but all remain far from solving the tasks. Adding hints helps off-the-shelf models without retraining, and Hint2Gen is best on every dimension.</p>
+
+    <p class="table-cap" id="t1-cap"><b>Table 1. Quantitative comparison on our Reason2Gen.</b> The table showcases the Accuracy (%) for various methods. &ldquo;*&rdquo;/&ldquo;&dagger;&rdquo; denote inputting another hint image without retraining/inputting the reasoning text generated by GPT-5.</p>
+    <div class="table-wrap">
+      <table class="quant" id="t1" aria-describedby="t1-cap">
+        <thead><tr><th scope="col">Model</th><th scope="col">Path</th><th scope="col">Assembly</th><th scope="col">Pattern</th><th scope="col">Match</th><th scope="col">Comparison</th><th scope="col">Commonsense</th><th scope="col">Strategy</th><th scope="col">Overall</th></tr></thead>
+        <tbody>
+          <tr><td>UniLip</td><td>0.00</td><td>1.33</td><td>0.83</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.11</td><td>0.32</td></tr>
+          <tr><td>OneCat-V1</td><td>0.13</td><td>2.67</td><td>1.33</td><td>0.00</td><td>0.00</td><td>0.00</td><td>1.11</td><td>0.75</td></tr>
+          <tr><td>Ovis-U1</td><td>0.27</td><td>5.67</td><td>6.17</td><td>0.67</td><td>0.67</td><td>0.00</td><td>3.56</td><td>2.43</td></tr>
+          <tr><td>HiDream-E1.1</td><td>0.27</td><td>6.67</td><td>9.33</td><td>0.33</td><td>1.33</td><td>0.00</td><td>3.13</td><td>3.01</td></tr>
+          <tr><td>Bagel</td><td>0.13</td><td>6.00</td><td>10.17</td><td>0.00</td><td>0.67</td><td>0.00</td><td>1.44</td><td>2.63</td></tr>
+          <tr><td>Bagel-Think</td><td>0.40</td><td>6.00</td><td>9.17</td><td>0.33</td><td>1.33</td><td>0.00</td><td>4.78</td><td>3.14</td></tr>
+          <tr><td>LongCat-Edit</td><td>0.40</td><td>7.33</td><td>7.00</td><td>1.67</td><td>0.67</td><td>0.00</td><td>4.78</td><td>3.12</td></tr>
+          <tr><td>Step1X-Edit</td><td>0.13</td><td>7.67</td><td>11.00</td><td>1.00</td><td>1.33</td><td>0.00</td><td>3.01</td><td>3.45</td></tr>
+          <tr><td>OmniGen2</td><td>0.40</td><td>6.00</td><td>7.00</td><td>3.00</td><td>1.33</td><td>0.00</td><td>5.00</td><td>3.25</td></tr>
+          <tr><td>FLUX.1 Kontext</td><td>0.40</td><td>7.67</td><td>10.33</td><td>1.67</td><td>0.67</td><td>0.00</td><td>6.23</td><td>3.85</td></tr>
+          <tr><td>UniWorld-V2</td><td>0.13</td><td>6.67</td><td>9.67</td><td>3.33</td><td>0.67</td><td>0.00</td><td>3.57</td><td>3.43</td></tr>
+          <tr><td>Qwen-Edit</td><td>0.53</td><td>7.00</td><td>5.67</td><td>0.67</td><td>1.33</td><td>0.00</td><td>2.67</td><td>2.55</td></tr>
+          <tr><td>Qwen-Image</td><td>2.93</td><td>16.33</td><td>9.17</td><td>2.33</td><td>1.33</td><td>0.00</td><td>6.56</td><td>5.52</td></tr>
+          <tr><td>Seedream 4.5</td><td>4.40</td><td>16.33</td><td>13.17</td><td>1.33</td><td>2.00</td><td>0.00</td><td>6.56</td><td>6.26</td></tr>
+          <tr><td>Seedream 4.0</td><td>5.20</td><td>18.33</td><td>13.00</td><td>2.00</td><td>2.00</td><td>0.00</td><td>7.70</td><td>6.89</td></tr>
+          <tr><td>Nano Banana</td><td>8.53</td><td>19.67</td><td>15.00</td><td>2.33</td><td>2.67</td><td>0.00</td><td>9.67</td><td>8.27</td></tr>
+          <tr><td>GPT-Image</td><td>13.33</td><td>31.00</td><td>17.50</td><td>3.67</td><td>3.33</td><td>0.00</td><td>10.48</td><td>11.33</td></tr>
+          <tr><td>Nano Banana Pro</td><td>15.47</td><td>40.33</td><td>34.67</td><td>4.33</td><td>8.67</td><td>0.00</td><td>22.22</td><td>17.96</td></tr>
+          <tr class="sep"><td>Seedream 4.0&dagger;</td><td>6.40</td><td>20.10</td><td>14.80</td><td>2.60</td><td>3.10</td><td>0.30</td><td>8.60</td><td>7.99</td></tr>
+          <tr><td>Nano Banana&dagger;</td><td>9.90</td><td>21.80</td><td>16.60</td><td>1.90</td><td>2.70</td><td>0.20</td><td>10.80</td><td>9.13</td></tr>
+          <tr><td>GPT-Image&dagger;</td><td>14.80</td><td>32.80</td><td>19.10</td><td>1.20</td><td>2.00</td><td>0.20</td><td>11.60</td><td>11.67</td></tr>
+          <tr><td>Nano Banana Pro&dagger;</td><td>16.90</td><td>41.80</td><td>36.00</td><td>5.10</td><td>9.40</td><td>0.20</td><td>23.50</td><td>18.99</td></tr>
+          <tr class="sep"><td>Seedream 4.0*</td><td>12.67</td><td>30.33</td><td>24.17</td><td>5.33</td><td>6.67</td><td>1.67</td><td>12.00</td><td>13.26</td></tr>
+          <tr><td>Seedream 4.5*</td><td>13.07</td><td>35.33</td><td>21.50</td><td>5.00</td><td>5.33</td><td>1.67</td><td>11.67</td><td>13.51</td></tr>
+          <tr><td>Nano Banana*</td><td>17.73</td><td>31.67</td><td>24.33</td><td>5.33</td><td>6.67</td><td>0.00</td><td>14.12</td><td>14.26</td></tr>
+          <tr><td>GPT-Image*</td><td>18.80</td><td>44.67</td><td>24.33</td><td>4.33</td><td>2.67</td><td>0.00</td><td>15.44</td><td>15.75</td></tr>
+          <tr><td>Nano Banana Pro*</td><td>20.53</td><td>47.33</td><td>40.00</td><td>9.00</td><td>12.00</td><td>2.67</td><td>27.89</td><td>22.77</td></tr>
+          <tr class="ours sep"><td><b>Hint2Gen (ours)</b></td><td class="best">29.64</td><td class="best">55.82</td><td class="best">48.93</td><td class="best">14.26</td><td class="best">19.11</td><td class="best">11.68</td><td class="best">37.84</td><td class="best">31.04</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tiles-note">Bold: best result in each column. Note that Sec. 6.1 of the paper describes the two settings in the opposite order (&ldquo;&dagger;&rdquo; = extra hint image, &ldquo;*&rdquo; = GPT-5 reasoning text); the caption above is reproduced as published.</p>
+
+    <figure style="margin-top:30px">
+      <div class="frame"><a class="zoom" href="assets/figs/hint_comparison.webp" title="Open full-resolution figure"><img src="assets/figs/hint_comparison.webp" width="2046" height="1522" loading="lazy" alt="Eight tasks in columns: setting a clock, solving a maze, matching pictures, Tetris, a Chinese idiom crossword, adding sharks to a beach in two scenes, and hanging a framed star poster. Rows show the input and hint image, GPT-Image without and with the hint, Qwen-Image without and with the hint, and Hint2Gen. Outputs with the hint follow the drawn paths, clock hands and positions more closely."></a></div>
+      <figcaption><b>Comparison with/without the hint image.</b> Without any extra fine-tuning, using the hint image as input enhances both reasoning-driven and general generation tasks, improving alignment for counting, spatial accuracy, and text rendering.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:34px">General editing and text-to-image generation</h3>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/editing_comparison.webp" title="Open full-resolution figure"><img src="assets/figs/editing_comparison.webp" width="2056" height="1151" loading="lazy" alt="Four editing instructions with input image, hint image, and outputs of Qwen-Image, FLUX.1 Kontext, Bagel, Bagel-thinking and Hint2Gen: change the weather to winter with snow covering the road; change the street lamp to a stone tower; remove the sunglasses and place a hat on the person's head; add a tower next to the existing tower and three camels walking on a cloudy day."></a></div>
+      <figcaption><b>Comparisons with existing open-source multimodal generation models on general editing tasks.</b> Our method can achieve better performance as well by taking the explicit guidance within the hint image as input.</figcaption>
+    </figure>
+
+    <p class="table-cap" id="t3-cap"><b>Table 3. Comparison of text-to-image generation performance on GenEval.</b> * denotes inputting another hint image. A similar superiority as in Tab. 1 can be observed, verifying the generalization ability of our hint-guided generation scheme.</p>
+    <div class="table-wrap">
+      <table class="quant" id="t3" aria-describedby="t3-cap">
+        <thead><tr><th scope="col">Method</th><th scope="col">Single</th><th scope="col">Two</th><th scope="col">Counting</th><th scope="col">Colors</th><th scope="col">Position</th><th scope="col">Color Attr.</th><th scope="col">Overall</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="8">Generation-only Models</td></tr>
+          <tr><td>SDXL</td><td>0.98</td><td>0.74</td><td>0.39</td><td>0.85</td><td>0.15</td><td>0.23</td><td>0.55</td></tr>
+          <tr><td>DALL-E</td><td>0.96</td><td>0.87</td><td>0.47</td><td>0.83</td><td>0.43</td><td>0.45</td><td>0.67</td></tr>
+          <tr><td>SD3-medium</td><td>0.99</td><td>0.94</td><td>0.72</td><td>0.89</td><td>0.33</td><td>0.60</td><td>0.74</td></tr>
+          <tr><td>FLUX.1-dev</td><td>0.98</td><td>0.93</td><td>0.75</td><td>0.93</td><td>0.68</td><td>0.65</td><td>0.82</td></tr>
+          <tr class="grp"><td colspan="8">Unified Models</td></tr>
+          <tr><td>Emu3</td><td>0.99</td><td>0.81</td><td>0.42</td><td>0.80</td><td>0.49</td><td>0.45</td><td>0.66</td></tr>
+          <tr><td>Janus-Pro</td><td>0.99</td><td>0.89</td><td>0.59</td><td>0.90</td><td>0.79</td><td>0.66</td><td>0.80</td></tr>
+          <tr><td>MetaQuery</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>0.80</td></tr>
+          <tr><td>BLIP3-o</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>0.84</td></tr>
+          <tr><td>UniWorld-V1</td><td>0.99</td><td>0.93</td><td>0.81</td><td>0.89</td><td>0.74</td><td>0.71</td><td>0.84</td></tr>
+          <tr><td>Mogao</td><td>1.00</td><td>0.97</td><td>0.83</td><td>0.93</td><td>0.84</td><td>0.80</td><td>0.89</td></tr>
+          <tr><td>BAGEL</td><td>0.98</td><td>0.95</td><td>0.84</td><td>0.95</td><td>0.78</td><td>0.77</td><td>0.88</td></tr>
+          <tr><td>OmniGen2</td><td>0.99</td><td>0.96</td><td>0.74</td><td>0.98</td><td>0.72</td><td>0.75</td><td>0.86</td></tr>
+          <tr><td>Show-o2</td><td>1.00</td><td>0.87</td><td>0.58</td><td>0.92</td><td>0.52</td><td>0.62</td><td>0.76</td></tr>
+          <tr><td>GPT-Image</td><td>0.99</td><td>0.92</td><td>0.85</td><td>0.92</td><td>0.75</td><td>0.61</td><td>0.84</td></tr>
+          <tr class="grp"><td colspan="8">With hint image (*)</td></tr>
+          <tr class="hint"><td>Show-o2*</td><td>1.00</td><td>0.90</td><td>0.65</td><td>0.95</td><td>0.62</td><td>0.64</td><td>0.79</td></tr>
+          <tr class="hint"><td>BAGEL*</td><td>0.98</td><td>0.96</td><td>0.90</td><td>0.96</td><td>0.84</td><td>0.79</td><td>0.91</td></tr>
+          <tr class="hint"><td>GPT-Image*</td><td>0.99</td><td>0.95</td><td>0.86</td><td>0.93</td><td>0.88</td><td>0.73</td><td>0.89</td></tr>
+          <tr class="ours"><td><b>Hint2Gen* (ours)</b></td><td>0.99</td><td>0.95</td><td>0.93</td><td>0.96</td><td>0.91</td><td>0.70</td><td class="best">0.91</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:34px">Ablation study</h3>
+    <p class="table-cap" id="t2-cap"><b>Table 2. Ablation study on the impact of different evaluators and input prompts of generating hints.</b> &ldquo;w/o Hint&rdquo; and &ldquo;w/ Text&rdquo; denote training on our dataset with the hint image removed/training with the reasoning text generated by GPT-5 respectively. When using a weaker VLM (<i>i.e.</i>, Qwen2.5-VL) as the evaluator, the accuracy slightly improves&mdash;primarily because the VLM&rsquo;s evaluation becomes less accurate. We provide the corresponding ELO plots in Fig. 7 and Appendix to verify this point.</p>
+    <div class="table-wrap">
+      <table class="quant abl" id="t2" aria-describedby="t2-cap">
+        <thead><tr><th scope="col">Model</th><th scope="col">Path</th><th scope="col">Assembly</th><th scope="col">Pattern</th><th scope="col">Match</th><th scope="col">Comparison</th><th scope="col">Commonsense</th><th scope="col">Strategy</th><th scope="col">Overall</th></tr></thead>
+        <tbody>
+          <tr><td>w/o Hint</td><td>7.84</td><td>10.92</td><td>9.63</td><td>3.21</td><td>4.56</td><td>3.88</td><td>8.47</td><td>6.93</td></tr>
+          <tr><td>w/ Text &amp; w/o Hint</td><td>11.72</td><td>17.35</td><td>14.28</td><td>5.64</td><td>7.91</td><td>7.26</td><td>12.43</td><td>10.94</td></tr>
+          <tr><td>w/o Preprocess</td><td>21.83</td><td>41.56</td><td>36.04</td><td>9.63</td><td>12.96</td><td>8.42</td><td>27.08</td><td>22.50</td></tr>
+          <tr><td>w/o Filtering</td><td>24.76</td><td>47.18</td><td>41.37</td><td>11.62</td><td>15.48</td><td>9.91</td><td>31.26</td><td>25.94</td></tr>
+          <tr><td>w/o Postprocess</td><td>27.48</td><td>52.03</td><td>45.13</td><td>13.08</td><td>17.34</td><td>10.86</td><td>34.52</td><td>28.63</td></tr>
+          <tr><td>Gemini-2.5 Pro as generator</td><td>28.97</td><td>54.91</td><td>47.88</td><td>13.74</td><td>18.42</td><td>11.27</td><td>35.91</td><td>30.16</td></tr>
+          <tr><td>Qwen2.5-VL as generator</td><td>28.36</td><td>53.84</td><td>47.01</td><td>13.41</td><td>17.88</td><td>11.03</td><td>35.22</td><td>29.54</td></tr>
+          <tr><td>Gemini-2.5 Pro as evaluator</td><td>29.88</td><td>56.08</td><td>49.15</td><td>14.51</td><td>19.32</td><td>12.11</td><td>37.21</td><td>31.18</td></tr>
+          <tr><td>Qwen2.5-VL as evaluator</td><td>30.12</td><td>56.34</td><td>49.46</td><td>14.74</td><td>19.55</td><td>12.34</td><td>37.63</td><td>31.45</td></tr>
+          <tr class="ours sep"><td><b>Hint2Gen (ours)</b></td><td class="best">29.64</td><td class="best">55.82</td><td class="best">48.93</td><td class="best">14.26</td><td class="best">19.11</td><td class="best">11.68</td><td class="best">37.84</td><td class="best">31.04</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tiles-note">Fine-tuning FLUX.1 Kontext on the same data without hint images (&ldquo;w/o Hint&rdquo;) drops overall accuracy from 31.04 to 6.93, so the gain comes from the hints rather than the data alone. A weaker hint generator (Qwen2.5-VL) stays competitive, suggesting the structured SVG/HTML format matters more than the generator's absolute capability.</p>
+
+    <div class="two" style="margin-top:30px">
+      <div>
+        <h3>Human alignment</h3>
+        <p>In a human preference study, Elo ratings are collected across multiple benchmarks and correlated with the automatic accuracy. GPT-5-based and Gemini-based evaluators both align strongly with human judgments (Pearson <i>r</i> = 0.88 and 0.83), supporting their use as a proxy for human assessment.</p>
+      </div>
+      <figure>
+        <div class="frame"><a class="zoom" href="assets/figs/elo_correlation.webp" title="Open full-resolution figure"><img src="assets/figs/elo_correlation.webp" width="987" height="361" loading="lazy" alt="Two scatter plots of accuracy versus human Elo score with linear fits: GPT-5 evaluator with Pearson correlation 0.88 and Gemini 2.5 Pro evaluator with Pearson correlation 0.83."></a></div>
+        <figcaption><b>Correlation analysis among Accuracy and human Elo score.</b> GPT-5 exhibits stronger alignment with human judgments.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="bibtex" aria-labelledby="bibtex-h">
+  <div class="wrap narrow">
+    <h2 id="bibtex-h">BibTeX</h2>
+    <div class="bib">
+      <button class="copy-btn" type="button" id="copy-bib" aria-label="Copy BibTeX to clipboard">Copy</button>
+<pre class="bibtex" id="bib-text" tabindex="0">@inproceedings{tu2026hint2gen,
+  title={Hint2Gen: Bridging Understanding and Generation via Code-structured Hints},
+  author={Tu, Yuanpeng and Chen, Yunpeng and Chen, Xi and Li, Liang and Zhao, Hengshuang},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year={2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Figures and tables are taken from the CVPR 2026 paper; everything on this page is self-hosted.</div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('copy-bib');
+  var pre = document.getElementById('bib-text');
+  if (!btn || !pre) return;
+  function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done('Copied'); } catch (e) { done('Press Ctrl+C'); }
+  }
+  btn.addEventListener('click', function () {
+    var t = pre.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(function () { done('Copied'); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+<script>
+document.querySelectorAll('[data-cfg]').forEach(function (a) {
+  var v = window.PAGE_CONFIG[a.dataset.cfg];
+  if (v && v !== 'TODO') { a.href = v; } else { a.removeAttribute('href'); a.title = 'Coming soon'; }
+});
+</script>
+</body>
+</html>
