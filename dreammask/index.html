@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="DreamMask: boosting open-vocabulary panoptic segmentation with LLM- and diffusion-generated synthetic training data (ACM SIGGRAPH 2025).">
+<title>DreamMask: Boosting Open-vocabulary Panoptic Segmentation with Synthetic Data</title>
+<link rel="stylesheet" href="assets/style.css">
+<!-- page links -->
+<script>
+window.PAGE_CONFIG = {
+  paper:  "https://arxiv.org/abs/2501.02048",
+  pdf:    "https://arxiv.org/pdf/2501.02048",
+  code:   "https://github.com/yuanpengtu/DreamMask",
+};
+</script>
+<style>
+a[data-cfg]:not([href]){opacity:.45;cursor:not-allowed}
+.hero h1 .ac { color: var(--accent); }
+.hero .authors a { color: var(--ink); text-decoration: none; }
+.hero .authors a:hover { text-decoration: underline; }
+.hero .note { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.quant thead th { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.quant th:nth-child(2), .quant td:nth-child(2) { text-align: right; }
+.quant.ds th:nth-child(2), .quant.ds td:nth-child(2) { text-align: left; }
+.quant tr.ours td { background: var(--c3d-bg); }
+.quant tr.grp td { border-top: 2px solid var(--line); }
+.quant thead tr.sup th { text-align: center; border-bottom: 1px solid var(--line); }
+.two > * { min-width: 0; }
+.bibtex { white-space: pre-wrap; }
+</style>
+<!-- ======================================================================================= -->
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span style="background:#2a78d6" aria-hidden="true"></span><span style="background:#1baf7a" aria-hidden="true"></span><span style="background:#eb6834" aria-hidden="true"></span> DreamMask</a>
+    <a class="nl" href="#abstract">Abstract</a>
+    <a class="nl" href="#method">Method</a>
+    <a class="nl" href="#results">Results</a>
+    <a class="nl" href="#samples">Samples</a>
+    <a class="nl" href="#bibtex">BibTeX</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1><span class="ac">DreamMask</span></h1>
+    <p class="subtitle">Boosting Open-vocabulary Panoptic Segmentation with Synthetic Data</p>
+    <p class="authors">
+      <a href="../">Yuanpeng Tu</a><sup>1</sup>,
+      <a href="https://xavierchen34.github.io/">Xi Chen</a><sup>1</sup>,
+      <a href="https://scholar.google.com/citations?user=HX0BfLYAAAAJ&amp;hl=en">Ser-Nam Lim</a><sup>2</sup>,
+      <a href="https://hszhao.github.io/">Hengshuang Zhao</a><sup>1,&dagger;</sup>
+    </p>
+    <p class="venue"><sup>1</sup>The University of Hong Kong &middot; <sup>2</sup>University of Central Florida</p>
+    <p class="note">&dagger;Corresponding author</p>
+
+    <div class="chips" aria-label="Venue">
+      <span class="chip c3d">ACM SIGGRAPH 2025</span>
+    </div>
+
+    <div class="buttons">
+      <a class="btn" data-cfg="paper">📄 Paper</a>
+      <a class="btn" data-cfg="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>arXiv PDF</a>
+      <a class="btn" data-cfg="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>Code</a>
+    </div>
+
+    <div class="tldr">
+      <p><strong class="lab">TL;DR</strong>Open-vocabulary segmenters mostly improve on classes they were trained on. DreamMask lets an <b>LLM imagine related novel categories and scene layouts</b>, renders them with a layout-to-image diffusion model and labels them with SAM, then trains with a <b>synthetic-real alignment loss</b>: a plug-and-play data boost that lifts novel-class accuracy of FC-CLIP, ODISE and MAFT+.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="teaser" aria-labelledby="teaser-h">
+  <div class="wrap">
+    <h2 id="teaser-h" class="visually-hidden">Teaser figure</h2>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/novel_iou.webp" title="Open full-resolution figure"><img src="assets/figs/novel_iou.webp" width="2000" height="1216" alt="Mirrored bar chart of class IoU on novel ADE20K-150 categories: FC-CLIP+DreamMask bars above the axis, FC-CLIP bars below. Categories such as stairway and awning, highlighted with red boxes, gain substantially with DreamMask."></a></div>
+      <figcaption><b>Comparison of class IoU on novel classes in ADE20K</b> (model trained on COCO) between FC-CLIP and our FC-CLIP+DreamMask. We find that the advancements of previous works have primarily been concentrated on the classes overlapping with the training set, while only marginal progress has been made on novel categories. Training with samples from larger-vocabulary datasets as a result of DreamMask contributes to better performance on novel classes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="abstract" class="alt" aria-labelledby="abstract-h">
+  <div class="wrap narrow">
+    <h2 id="abstract-h">Abstract</h2>
+    <p>Open-vocabulary panoptic segmentation has received significant attention due to its applicability in the real world. Despite claims of robust generalization, we find that the advancements of previous works are attributed mainly to trained categories, exposing a lack of generalization to novel classes. In this paper, we explore boosting existing models from a data-centric perspective. We propose DreamMask, which systematically explores how to generate training data in the open-vocabulary setting, and how to train the model with both real and synthetic data. For the first part, we propose an automatic data generation pipeline with off-the-shelf models. We propose crucial designs for vocabulary expansion, layout arrangement, data filtering, etc. Equipped with these techniques, our generated data could significantly outperform the manually collected web data. To train the model with generated data, a synthetic-real alignment loss is designed to bridge the representation gap, bringing noticeable improvements across multiple benchmarks. In general, DreamMask significantly simplifies the collection of large-scale training data, serving as a plug-and-play enhancement for existing methods. For instance, when trained on COCO and tested on ADE20K, the model equipped with DreamMask outperforms the previous state-of-the-art by a substantial margin of 2.1% mIoU.</p>
+  </div>
+</section>
+
+<section id="method" aria-labelledby="method-h">
+  <div class="wrap">
+    <span class="eyebrow">Method</span>
+    <h2 id="method-h">Imagine novel samples, then train on real and synthetic data together</h2>
+    <p class="lede">DreamMask has two steps: <b>Novel Sample Synthesis</b> (NSS) builds a synthetic dataset for categories beyond the training vocabulary, and <b>Imagination-Aided Training</b> (IAT) uses it without letting the model drift toward the synthetic domain.</p>
+
+    <div class="recipe" role="list">
+      <div role="listitem"><div class="k">Vocabulary</div><div class="v">Category name association</div><div class="d">An LLM lists objects related to each training class; repeated, non-duplicate nouns across five runs form C<sub>novel</sub>.</div></div>
+      <div role="listitem"><div class="k">Synthesis</div><div class="v">Context-aware generation</div><div class="d">LLM layout planning over C<sub>train</sub> &cup; C<sub>novel</sub>, layout-to-image diffusion (LayoutGPT), and box-prompted SAM masks.</div></div>
+      <div role="listitem"><div class="k">Filtering</div><div class="v">Score-based selection</div><div class="d">Keep images with above-average CLIP scores, then the top-<i>n</i> objects per class with the lowest mask uncertainty.</div></div>
+      <div role="listitem"><div class="k">Training</div><div class="v">Synthetic-real alignment</div><div class="d">Pull synthetic object features toward class-wise prototypes of real features; L = L<sub>seg</sub> + &lambda;L<sub>sra</sub>.</div></div>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/framework.webp" title="Open full-resolution figure"><img src="assets/figs/framework.webp" width="2000" height="805" loading="lazy" alt="Framework of DreamMask. Novel Sample Synthesis: an LLM prompted to list five items that appear with a truck imagines hook, wheel, seat, person and road, keeping hook, wheel and seat. Classes from the union of training and novel categories go to an LLM that produces layouts, a layout-to-image diffusion model renders images, and SAM with a sample filter yields a synthetic dataset. Imagination-Aided Training: synthetic and realistic samples pass through the open-vocabulary model; realistic features update class-wise prototypes and the distance between synthetic features and prototypes is minimized."></a></div>
+      <figcaption><b>The overall framework of DreamMask</b>, including Novel Sample Synthesis (NSS) and Imagination-Aided Training (IAT). The former consists of Category Name Association (CNA) and Context-aware Sample Synthesis (CSS). CNA extends novel class names with the association abilities of LLMs, and CSS generates high-quality samples and corresponding pixel-level annotations with layout-to-image diffusion models and SAM. In IAT, these samples augment the training set and a synthetic-real alignment loss alleviates the influence of domain shift by enclosing the representation between synthetic and realistic objects.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:34px">Context-aware sample synthesis</h3>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/context_generation.webp" title="Open full-resolution figure"><img src="assets/figs/context_generation.webp" width="816" height="150" loading="lazy" alt="Classes pot, plant and cup sampled from the training and novel categories are fed to an LLM, which writes: ceramic plants within pots and cups placed on plates set before a window. A second LLM pass induces a box layout, and a layout-to-image diffusion model renders the scene."></a></div>
+      <figcaption><b>Context-aware generation.</b> The class names are sampled from C<sub>novel</sub> &cup; C<sub>train</sub> and fed into the LLMs to produce coarse-grained layout descriptions, which are fed into the LLMs again for fine-grained visual planning. A layout-to-image diffusion model follows for high-quality synthesis.</figcaption>
+    </figure>
+
+    <div class="two" style="margin-top:34px">
+      <div>
+        <h3>Score-based selection</h3>
+        <p>Using every synthetic object without discrimination can hurt accuracy, so filtering looks at both generation and annotation quality. First, each box crop and its class name are scored with CLIP; the mean score of an image is its CLIP score, and only images above the dataset average are kept. Second, since SAM masks are sometimes hit-and-miss, the mean pixel-wise uncertainty of each object's prediction is computed and, class by class to avoid an imbalanced set, the top-<i>n</i> objects with the lowest uncertainty form the final synthetic set.</p>
+        <h3>Imagination-aided training</h3>
+        <p>Training directly on real and synthetic data biases the model toward synthetic images. DreamMask keeps an online-updating memory bank of real object features for each training category; the synthetic-real alignment loss is one minus the cosine similarity between a synthetic object's feature and the prototype of its class. Only this term is added to the original segmentation loss, so DreamMask plugs into existing models without other changes.</p>
+      </div>
+      <figure>
+        <div class="frame"><a class="zoom" href="assets/figs/algorithm.webp" title="Open full-resolution figure"><img src="assets/figs/algorithm.webp" width="824" height="734" loading="lazy" alt="Algorithm 1, the proposed DreamMask strategy: generate novel classes with an LLM, obtain layout descriptions, synthesize samples, filter by CLIP score, generate masks, filter annotations by uncertainty, then train for T iterations on real and synthetic images while updating the real-feature memory bank."></a></div>
+        <figcaption><b>The proposed DreamMask strategy.</b> NSS builds the filtered synthetic set D<sub>s</sub>; IAT trains on D<sub>r</sub> &cup; D<sub>s</sub> while updating the real-feature memory bank M<sub>r</sub>.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="alt" aria-labelledby="results-h">
+  <div class="wrap">
+    <span class="eyebrow">Results</span>
+    <h2 id="results-h">A plug-and-play boost for open-vocabulary segmentation</h2>
+    <p class="lede">All models are trained on COCO Panoptic and tested zero-shot on ADE20K, Pascal Context and Pascal VOC.</p>
+
+    <p class="table-cap" id="sem-cap"><b>Open-vocabulary semantic segmentation performance</b> (mIoU). When combined with FC-CLIP, our DreamMask surpasses FC-CLIP and previous methods across all the benchmarks. * denotes utilizing Swin-B as the backbone network.</p>
+    <div class="table-wrap">
+      <table class="quant ds" aria-describedby="sem-cap">
+        <thead><tr><th scope="col">Method</th><th scope="col">Training dataset</th><th scope="col">A-847</th><th scope="col">PC-459</th><th scope="col">A-150</th><th scope="col">PC-59</th><th scope="col">PAS-21</th><th scope="col">PAS-20</th></tr></thead>
+        <tbody>
+          <tr><td>ZS3Net</td><td>Pascal VOC</td><td>-</td><td>-</td><td>-</td><td>19.4</td><td>38.3</td><td>-</td></tr>
+          <tr><td>CAT-Seg</td><td>COCO Stuff</td><td>8.4</td><td>16.6</td><td>27.2</td><td>57.5</td><td>-</td><td>93.7</td></tr>
+          <tr><td>DeOP</td><td>COCO Stuff</td><td>7.1</td><td>9.4</td><td>22.9</td><td>48.8</td><td>-</td><td>91.7</td></tr>
+          <tr class="grp"><td>GroupViT</td><td>GCC+YFCC</td><td>4.3</td><td>4.9</td><td>10.6</td><td>25.9</td><td>50.7</td><td>52.3</td></tr>
+          <tr class="grp"><td>LSeg+</td><td>COCO Stuff</td><td>3.8</td><td>7.8</td><td>18.0</td><td>46.5</td><td>-</td><td>-</td></tr>
+          <tr><td>OVSeg</td><td>COCO Stuff</td><td>9.0</td><td>12.4</td><td>29.6</td><td>55.7</td><td>-</td><td>94.5</td></tr>
+          <tr><td>SAN</td><td>COCO Stuff</td><td>13.7</td><td>17.1</td><td>33.3</td><td>60.2</td><td>-</td><td>95.5</td></tr>
+          <tr class="grp"><td>OpenSeg</td><td>COCO Panoptic + COCO Caption</td><td>6.3</td><td>9.0</td><td>21.1</td><td>42.1</td><td>-</td><td>-</td></tr>
+          <tr><td>OVSeg*</td><td>COCO Stuff + COCO Caption</td><td>9.0</td><td>12.4</td><td>29.6</td><td>55.7</td><td>-</td><td>94.5</td></tr>
+          <tr><td>CELoss+OVSeg</td><td>COCO Stuff + COCO Caption</td><td>9.7</td><td>12.6</td><td>29.9</td><td>55.6</td><td>-</td><td>91.8</td></tr>
+          <tr><td>ODISE (caption)</td><td>COCO Panoptic + COCO Caption</td><td>11.0</td><td>13.8</td><td>28.7</td><td>55.3</td><td>82.7</td><td>-</td></tr>
+          <tr class="grp"><td>MAFT</td><td>COCO Panoptic</td><td>13.1</td><td>17.0</td><td>34.4</td><td>57.5</td><td>-</td><td>93.0</td></tr>
+          <tr class="grp"><td>ODISE</td><td>COCO Panoptic</td><td>11.1</td><td>14.5</td><td>29.9</td><td>57.3</td><td>84.6</td><td>-</td></tr>
+          <tr class="ours"><td><b>ODISE+DreamMask (ours)</b></td><td>COCO Panoptic</td><td>12.7</td><td>16.0</td><td>31.4</td><td>58.1</td><td class="best">85.0</td><td>-</td></tr>
+          <tr class="grp"><td>FC-CLIP (baseline)</td><td>COCO Panoptic</td><td>14.8</td><td>18.2</td><td>34.1</td><td>58.4</td><td>81.8</td><td>95.4</td></tr>
+          <tr class="ours"><td><b>FC-CLIP+DreamMask (ours)</b></td><td>COCO Panoptic</td><td class="best">16.8</td><td>20.5</td><td>37.4</td><td>59.2</td><td>82.2</td><td>95.7</td></tr>
+          <tr class="grp"><td>MAFT+</td><td>COCO Panoptic</td><td>15.1</td><td>21.6</td><td>36.1</td><td>59.4</td><td>-</td><td>96.5</td></tr>
+          <tr class="ours"><td><b>MAFT++DreamMask (ours)</b></td><td>COCO Panoptic</td><td class="best">16.8</td><td class="best">22.8</td><td class="best">38.2</td><td class="best">60.6</td><td>-</td><td class="best">96.8</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <div>
+        <p class="table-cap" id="pan-cap" style="margin-top:26px"><b>Panoptic segmentation performance</b> for open- (ADE20K) and close-vocabulary (COCO) settings. DreamMask boosts open-vocabulary panoptic segmentation for all the methods, with comparable accuracy on close-vocabulary tasks.</p>
+        <div class="table-wrap" style="margin-top:10px">
+          <table class="quant" aria-describedby="pan-cap">
+            <thead>
+              <tr class="sup"><th scope="col" rowspan="2" style="text-align:left;vertical-align:bottom">Method</th><th scope="colgroup" colspan="3">ADE20K</th><th scope="colgroup" colspan="3">COCO</th></tr>
+              <tr><th scope="col" style="text-align:right">PQ</th><th scope="col">AP</th><th scope="col">mIoU</th><th scope="col">PQ</th><th scope="col">AP</th><th scope="col">mIoU</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MaskCLIP</td><td>15.1</td><td>6.0</td><td>23.7</td><td>-</td><td>-</td><td>-</td></tr>
+              <tr><td>FreeSeg</td><td>16.3</td><td>6.5</td><td>24.6</td><td>-</td><td>-</td><td>-</td></tr>
+              <tr><td>ODISE (caption)</td><td>23.4</td><td>13.9</td><td>28.7</td><td>45.6</td><td>38.4</td><td>52.4</td></tr>
+              <tr class="grp"><td>ODISE</td><td>22.6</td><td>14.4</td><td>29.9</td><td>55.4</td><td>46.0</td><td>65.2</td></tr>
+              <tr class="ours"><td><b>ODISE+DreamMask</b></td><td>24.2</td><td>15.3</td><td>31.4</td><td>57.2</td><td>46.4</td><td class="best">65.4</td></tr>
+              <tr class="grp"><td>FC-CLIP</td><td>26.8</td><td>16.8</td><td>34.1</td><td>54.4</td><td>44.6</td><td>63.7</td></tr>
+              <tr class="ours"><td><b>FC-CLIP+DreamMask</b></td><td>28.1</td><td>18.7</td><td>37.4</td><td>55.0</td><td>44.9</td><td>63.9</td></tr>
+              <tr class="grp"><td>MAFT+</td><td>28.7</td><td>15.1</td><td>36.1</td><td>57.3</td><td>45.8</td><td>64.5</td></tr>
+              <tr class="ours"><td><b>MAFT++DreamMask</b></td><td class="best">30.1</td><td class="best">16.8</td><td class="best">38.2</td><td class="best">57.8</td><td class="best">46.5</td><td>65.3</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <p class="table-cap" id="nov-cap" style="margin-top:26px"><b>Performance on novel categories</b> (mIoU) that have no similar semantics to the training categories in COCO. DreamMask significantly boosts the performance of all the methods across three benchmarks.</p>
+        <div class="table-wrap" style="margin-top:10px">
+          <table class="quant" aria-describedby="nov-cap">
+            <thead><tr><th scope="col">Method</th><th scope="col">A-847</th><th scope="col">PC-459</th><th scope="col">A-150</th></tr></thead>
+            <tbody>
+              <tr><td>ODISE</td><td>2.0</td><td>1.5</td><td>9.0</td></tr>
+              <tr class="ours"><td><b>ODISE+DreamMask</b></td><td>5.4</td><td>6.9</td><td>16.7</td></tr>
+              <tr class="grp"><td>FC-CLIP</td><td>2.5</td><td>1.7</td><td>8.5</td></tr>
+              <tr class="ours"><td><b>FC-CLIP+DreamMask</b></td><td>6.8</td><td>8.6</td><td>21.8</td></tr>
+              <tr class="grp"><td>MAFT+</td><td>4.6</td><td>3.8</td><td>10.1</td></tr>
+              <tr class="ours"><td><b>MAFT++DreamMask</b></td><td>7.5</td><td>9.3</td><td>22.5</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="tiles-note">Numbers as reported in the paper. A-847 / A-150: ADE20K with 847 / 150 classes; PC-459 / PC-59: Pascal Context with 459 / 59 classes; PAS-21 / PAS-20: Pascal VOC with / without background.</p>
+
+    <h3 style="margin-top:34px">Qualitative comparison</h3>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/qualitative.webp" title="Open full-resolution figure"><img src="assets/figs/qualitative.webp" width="1964" height="1004" loading="lazy" alt="Panoptic predictions on ADE20K validation images, FC-CLIP in the top two rows and FC-CLIP+DreamMask in the bottom two rows. Red boxes mark objects such as windowpanes, stairways, ceiling fans and bannisters that only FC-CLIP+DreamMask segments."></a></div>
+      <figcaption><b>Qualitative visualization of FC-CLIP and FC-CLIP+DreamMask</b> on the ADE20K validation set. The red boxes point out the objects that are successfully segmented by FC-CLIP+DreamMask but fail to be recognized by FC-CLIP. &ldquo;Windowpane&rdquo;, &ldquo;stairway&rdquo;, &ldquo;ceiling fan&rdquo;, &ldquo;bannister&rdquo;, &ldquo;stairs&rdquo;, etc., are novel categories that are not annotated in COCO.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="samples" aria-labelledby="samples-h">
+  <div class="wrap">
+    <span class="eyebrow">Synthetic data</span>
+    <h2 id="samples-h">What the generated data looks like</h2>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/layouts.webp" title="Open full-resolution figure"><img src="assets/figs/layouts.webp" width="1822" height="968" loading="lazy" alt="Six examples, each with an LLM-written scene description, its box layout, and the synthesized image: framed artwork above a radiator, a Mini Cooper with plant pots, two iron tanks on grassland, a black car by a seaside house, a bicycle against a wooden double door, and stairs with bannisters and a wooden chest."></a></div>
+      <figcaption><b>Examples of the text descriptions, layouts and corresponding synthetic samples.</b> The LLMs can effectively help generate samples with realistic layouts.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/selected_discarded.webp" title="Open full-resolution figure"><img src="assets/figs/selected_discarded.webp" width="1818" height="358" loading="lazy" alt="Left: selected samples, realistic indoor scenes, a vintage car and a lakeside table. Right: discarded samples with stylized or implausible content, such as a juggling figure, planes on a road and a truck made of bookshelves."></a></div>
+      <figcaption><b>Examples of the selected/discarded samples.</b> The proposed CLIP-score based filter strategy can effectively retain high-quality samples with more realistic styles.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="bibtex" class="alt" aria-labelledby="bibtex-h">
+  <div class="wrap narrow">
+    <h2 id="bibtex-h">BibTeX</h2>
+    <div class="bib">
+      <button class="copy-btn" type="button" id="copy-bib" aria-label="Copy BibTeX to clipboard">Copy</button>
+<pre class="bibtex" id="bib-text" tabindex="0">@inproceedings{tu2025dreammask,
+  title={DreamMask: Boosting Open-vocabulary Panoptic Segmentation with Synthetic Data},
+  author={Tu, Yuanpeng and Chen, Xi and Lim, Ser-Nam and Zhao, Hengshuang},
+  booktitle={ACM SIGGRAPH Conference Papers},
+  year={2025}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">All figures on this page are self-hosted.</div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('copy-bib');
+  var pre = document.getElementById('bib-text');
+  if (!btn || !pre) return;
+  function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done('Copied'); } catch (e) { done('Press Ctrl+C'); }
+  }
+  btn.addEventListener('click', function () {
+    var t = pre.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(function () { done('Copied'); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+<script>
+document.querySelectorAll('[data-cfg]').forEach(function (a) {
+  var v = window.PAGE_CONFIG[a.dataset.cfg];
+  if (v && v !== 'TODO') { a.href = v; } else { a.removeAttribute('href'); a.title = 'Coming soon'; }
+});
+</script>
+</body>
+</html>
