@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Temporal Equilibrium MeanFlow (TEMF): temporal equilibrium weighting and dynamic boundary scheduling for one-step generation, FID 2.62 on ImageNet 256×256 with 1-NFE (CVPR 2026 Highlight).">
+<title>Temporal Equilibrium MeanFlow: Bridging the Scale Gap for One-Step Generation</title>
+<link rel="stylesheet" href="assets/style.css">
+<!-- page links -->
+<script>
+window.PAGE_CONFIG = {
+  paper:  "https://openaccess.thecvf.com/content/CVPR2026/papers/Tu_Temporal_Equilibrium_MeanFlow_Bridging_the_Scale_Gap_for_One-Step_Generation_CVPR_2026_paper.pdf",
+  code:   "https://github.com/yuanpengtu/TEMF",
+  hf:     "https://huggingface.co/Tuyuanpeng/TEMF",
+};
+</script>
+<style>
+a[data-cfg]:not([href]){opacity:.45;cursor:not-allowed}
+.hero h1 .ac { color: var(--accent); }
+.hero .authors a { color: var(--ink); text-decoration: none; }
+.hero .authors a:hover { text-decoration: underline; }
+.hero .note { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.chip.hl { font-size: 15px; font-weight: 750; padding: 7px 16px; letter-spacing: .01em; color: #6b4300; background: linear-gradient(135deg, #fff3c4 0%, #ffd66b 100%); border-color: #e9b93a; box-shadow: 0 1px 4px rgba(176,120,0,.25); }
+.chip.hl::before { content: "\2605"; margin-right: 6px; color: #c27c00; }
+.quant thead th { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.quant th:nth-child(n+2), .quant td:nth-child(n+2) { text-align: right; }
+.quant tr.grp td { font-style: italic; color: var(--ink-3); background: var(--bg-softer); font-size: 14px; padding-top: 10px; }
+.quant tr.ours td { background: var(--c3d-bg); }
+.eq { text-align: center; font-size: 18px; margin: 4px 0 14px; overflow-x: auto; white-space: nowrap; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 4px; }
+.frac > span:last-child { padding: 0 4px; }
+.two > div { min-width: 0; }
+.two p { overflow-wrap: anywhere; }
+.sm-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.sm-tables .table-wrap { margin-top: 0; }
+@media (max-width: 960px) { .sm-tables { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .eq { font-size: 15px; white-space: normal; } .quant th, .quant td { padding: 8px 9px; } }
+</style>
+<!-- ======================================================================================= -->
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span style="background:#2a78d6" aria-hidden="true"></span><span style="background:#1baf7a" aria-hidden="true"></span><span style="background:#eb6834" aria-hidden="true"></span> TEMF</a>
+    <a class="nl" href="#abstract">Abstract</a>
+    <a class="nl" href="#method">Method</a>
+    <a class="nl" href="#results">Results</a>
+    <a class="nl" href="#samples">Samples</a>
+    <a class="nl" href="#bibtex">BibTeX</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1><span class="ac">Temporal Equilibrium MeanFlow</span></h1>
+    <p class="subtitle">Bridging the Scale Gap for One-Step Generation</p>
+    <p class="authors">
+      <a href="../">Yuanpeng Tu</a><sup>1,2*</sup>,
+      Yunpeng Chen<sup>2</sup>,
+      Xinyu Zhang<sup>2</sup>,
+      Chao Liao<sup>2</sup>,
+      <a href="https://hszhao.github.io/">Hengshuang Zhao</a><sup>1,&dagger;</sup>
+    </p>
+    <p class="venue"><sup>1</sup>The University of Hong Kong &middot; <sup>2</sup>ByteDance Seed</p>
+    <p class="note">*Work during ByteDance internship &middot; &dagger;Corresponding author</p>
+
+    <div class="chips" aria-label="Venue">
+      <span class="chip hl">CVPR 2026 &middot; Highlight</span>
+    </div>
+
+    <div class="buttons">
+      <a class="btn" data-cfg="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Paper</a>
+      <a class="btn" data-cfg="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>Code</a>
+      <a class="btn" data-cfg="hf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Checkpoints</a>
+    </div>
+
+    <div class="tldr">
+      <p><strong class="lab">TL;DR</strong>MeanFlow's one-step training degrades when too many samples use <i>r</i>&nbsp;&ne;&nbsp;<i>t</i>, because short and long time intervals contribute gradients of very different variance (<b>temporal scale imbalance</b>). TEMF fixes this with a <b>temporal equilibrium weighting</b> of the loss and a <b>dynamic boundary scheduling</b> of the <i>r</i>&nbsp;&ne;&nbsp;<i>t</i> ratio, reaching <b>FID 2.62</b> on ImageNet 256&times;256 with a single network evaluation, trained from scratch and with no architecture change.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="teaser" aria-labelledby="teaser-h">
+  <div class="wrap">
+    <h2 id="teaser-h" class="visually-hidden">Teaser figure</h2>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/teaser.webp" title="Open full-resolution figure"><img src="assets/figs/teaser.webp" width="2400" height="924" alt="Left: scatter plot of 1-step FID against training compute (GFLOPs, log scale) for iCT-XL, Shortcut-XL, IMM-XL, MeanFlow (MF-B/M/L/XL) and TEMF (TF-B/M/L/XL); TEMF models sit lowest. Right: a 4 by 6 grid of one-step ImageNet 256 by 256 samples, including a proboscis monkey, a bighorn sheep, a coastline, a shepherd dog, a tarantula, a white husky, a ferret, a truck, a peacock, a fish and a trifle."></a></div>
+      <figcaption><b>One-Step Generation of 256&times;256 ImageNet Images from Scratch.</b> Our model delivers significantly superior generation quality compared to prior state-of-the-art one-step diffusion and flow methods. Specifically, iCT, Shortcut, MeanFlow, and our method all achieve generation with 1 network forward evaluation (1-NFE), whereas the 1-step result of IMM requires 2-NFE for guidance. All images presented herein are generated by our 1-NFE model.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="abstract" class="alt" aria-labelledby="abstract-h">
+  <div class="wrap narrow">
+    <h2 id="abstract-h">Abstract</h2>
+    <p>MeanFlow is a powerful few-step generative framework that can be trained from scratch, but its performance degrades significantly when the one-step loss uses a large portion of training data. This stems from a temporal scale imbalance: gradients from different stages of generation contribute unevenly, leading to unstable optimization&mdash;evident in blurry samples and high FID scores. The core issue is a conflict between two opposing forces: terms that amplify variance over long time spans and strong constraints needed near the start of generation, which a fixed sampling strategy cannot reconcile. To resolve this, we propose Temporal Equilibrium MeanFlow (TEMF), which balances these competing demands through two simple yet effective components: (1) a temporal equilibrium weighting function that equalizes gradient influence across all time scales, and (2) a dynamic boundary scheduler that gradually shifts training focus&mdash;from stabilizing early steps to refining the full trajectory as training progresses. Without changing the model architecture, TEMF retains true one-step generation with classifier-free guidance, achieving a state-of-the-art FID of 2.62 on ImageNet 256&times;256&mdash;achieving the best results among diffusion- and flow-based one-step methods.</p>
+  </div>
+</section>
+
+<section id="method" aria-labelledby="method-h">
+  <div class="wrap">
+    <span class="eyebrow">Method</span>
+    <h2 id="method-h">Equalize gradients across time scales, then shift from boundary to trajectory</h2>
+    <p class="lede">MeanFlow learns an average velocity <i>u</i>(<i>x<sub>t</sub></i>, <i>r</i>, <i>t</i>) over the interval &Delta;&nbsp;=&nbsp;<i>t</i>&nbsp;&minus;&nbsp;<i>r</i>. TEMF keeps the MeanFlow architecture and one-step sampler and changes only how the training loss is weighted and how (<i>r</i>, <i>t</i>) pairs are sampled.</p>
+
+    <div class="recipe" role="list">
+      <div role="listitem"><div class="k">Problem</div><div class="v">Temporal scale imbalance</div><div class="d">Gradient variance grows like <i>C</i><sub>1</sub>/&Delta; for short intervals and <i>C</i><sub>2</sub>&Delta;<sup>2</sup> for long ones.</div></div>
+      <div role="listitem"><div class="k">Fix 1</div><div class="v">Temporal equilibrium weighting</div><div class="d">A scale-aware weight <i>w</i>(&Delta;) that equalizes gradient influence across all time scales.</div></div>
+      <div role="listitem"><div class="k">Fix 2</div><div class="v">Dynamic boundary scheduling</div><div class="d">The <i>r</i>&nbsp;&ne;&nbsp;<i>t</i> ratio rises from 0.1 to 0.9 along a sigmoid: boundary stabilization, then trajectory optimization.</div></div>
+      <div role="listitem"><div class="k">Guidance</div><div class="v">CFG with velocity mixing</div><div class="d">Trained on the guided velocity field, so one-step sampling <i>x</i><sub>0</sub>&nbsp;=&nbsp;<i>x</i><sub>1</sub>&nbsp;&minus;&nbsp;<i>u</i><sub>&theta;</sub>(<i>x</i><sub>1</sub>, 0, 1) keeps CFG at 1-NFE.</div></div>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/motivation.webp" title="Open full-resolution figure"><img src="assets/figs/motivation.webp" width="2200" height="431" loading="lazy" alt="Three line plots of 1-NFE FID against training epoch for MeanFlow XL, L and M. With an r not equal t ratio of 25 percent FID falls steadily towards zero; with ratios of 50 and 70 percent FID drops only briefly and then climbs back above 250."></a></div>
+      <figcaption><b>FID-50K performance of MeanFlow for 1-NFE when adopting different models (DiT-XL/M/L) and <i>r</i>&nbsp;&ne;&nbsp;<i>t</i> sample ratios.</b> It can be observed that the performance is quite sensitive to the ratio. When using a much larger ratio, MeanFlow suffers from a significant performance degradation.</figcaption>
+    </figure>
+
+    <div class="two" style="margin-top:34px">
+      <div>
+        <h3>Temporal scale analysis</h3>
+        <p>The MeanFlow target <i>u</i><sub>tgt</sub>&nbsp;=&nbsp;<i>v<sub>t</sub></i>&nbsp;&minus;&nbsp;&Delta;(<i>v<sub>t</sub></i>&part;<sub><i>x</i></sub><i>u</i><sub>&theta;</sub>&nbsp;+&nbsp;&part;<sub><i>t</i></sub><i>u</i><sub>&theta;</sub>) has two sources of gradient variance. As &Delta;&nbsp;&rarr;&nbsp;0 the <b>boundary constraint variance</b> dominates and grows roughly as O(1/&Delta;) due to path curvature; for large &Delta; the <b>JVP amplification variance</b> dominates and scales as O(&Delta;<sup>2</sup>). Theorem&nbsp;1 (Temporal Variance Imbalance) bounds the gradient variance by <i>C</i><sub>1</sub>/&Delta;&nbsp;+&nbsp;<i>C</i><sub>2</sub>&Delta;<sup>2</sup>&nbsp;+&nbsp;O(&Delta;<sup>3</sup>).</p>
+        <p>This is a fundamental tension: short intervals (&Delta;&nbsp;&lt;&nbsp;0.1) require strong boundary constraints for stability, while long intervals (&Delta;&nbsp;&gt;&nbsp;0.5) need precise trajectory modeling for accuracy. The fixed sampling strategy of MeanFlow cannot balance both, which is why raising the <i>r</i>&nbsp;&ne;&nbsp;<i>t</i> ratio beyond its best value breaks training (figure above).</p>
+      </div>
+      <div>
+        <h3>Temporal equilibrium weighting</h3>
+        <p>Requiring equal gradient variance at every interval length gives the ideal weight <i>w</i>(&Delta;)&nbsp;=&nbsp;&radic;&Delta;&thinsp;/&thinsp;&radic;(<i>C</i><sub>1</sub>&nbsp;+&nbsp;<i>C</i><sub>2</sub>&Delta;<sup>3</sup>), implemented with a bounded parametric approximation:</p>
+        <p class="eq"><i>w</i>(&Delta;) = <span class="frac"><span>1</span><span>(1 + &lambda;<sub>1</sub>&Delta;<sup>&beta;<sub>1</sub></sup>) &middot; &radic;(1 + &lambda;<sub>2</sub>&Delta;<sup>2</sup>)</span></span></p>
+        <p>The first term balances the boundary constraint strength; the second counteracts JVP amplification for large &Delta;. The loss becomes <i>w</i>(<i>t</i>&nbsp;&minus;&nbsp;<i>r</i>)&nbsp;&middot;&nbsp;&#8214;<i>u</i><sub>&theta;</sub>(<i>x<sub>t</sub></i>, <i>r</i>, <i>t</i>)&nbsp;&minus;&nbsp;sg(<i>u</i><sub>tgt</sub>)&#8214;<sup>2</sup><sub>2</sub>, and Theorem&nbsp;2 shows its gradient variance is uniformly bounded for &Delta;&nbsp;&isin;&nbsp;[&Delta;<sub>min</sub>, 1]. Best values in the ablations: &lambda;<sub>1</sub>&nbsp;=&nbsp;0.5, &lambda;<sub>2</sub>&nbsp;=&nbsp;1.0, &beta;<sub>1</sub>&nbsp;=&nbsp;1.0.</p>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:26px">
+      <div>
+        <h3>Dynamic boundary scheduling</h3>
+        <p>The boundary constraint strength &Gamma;(&tau;)&nbsp;=&nbsp;E&#8214;<i>u</i><sub>&theta;</sub>(<i>x<sub>t</sub></i>, <i>t</i>, <i>t</i>)&nbsp;&minus;&nbsp;<i>v<sub>t</sub></i>&#8214;<sup>2</sup><sub>2</sub> measures how well the model satisfies <i>u</i>(<i>x<sub>t</sub></i>, <i>t</i>, <i>t</i>)&nbsp;=&nbsp;<i>v<sub>t</sub></i> at normalized training progress &tau;. A heuristic analysis (Theorem&nbsp;3) suggests it should follow an exponential decay &Gamma;*(&tau;)&nbsp;=&nbsp;&Gamma;<sub>0</sub><i>e</i><sup>&minus;&lambda;&tau;</sup>, which TEMF implements by scheduling the <i>r</i>&nbsp;&ne;&nbsp;<i>t</i> sampling ratio:</p>
+        <p class="eq"><i>p</i>(&tau;) = <i>p</i><sub>min</sub> + (<i>p</i><sub>max</sub> &minus; <i>p</i><sub>min</sub>) &middot; &sigma;(&kappa;(&tau; &minus; &tau;<sub>0</sub>))</p>
+        <p>with <i>p</i><sub>min</sub>&nbsp;=&nbsp;0.1, <i>p</i><sub>max</sub>&nbsp;=&nbsp;0.9, &kappa;&nbsp;=&nbsp;8 and &tau;<sub>0</sub>&nbsp;=&nbsp;0.6. This gives a two-stage strategy: a <b>boundary stabilization phase</b> (&tau;&nbsp;&lt;&nbsp;&tau;<sub>0</sub>) with predominantly <i>r</i>&nbsp;=&nbsp;<i>t</i> samples, then a <b>trajectory optimization phase</b> (&tau;&nbsp;&ge;&nbsp;&tau;<sub>0</sub>) with predominantly <i>r</i>&nbsp;&ne;&nbsp;<i>t</i> samples.</p>
+      </div>
+      <div>
+        <h3>Classifier-free guidance integration</h3>
+        <p>TEMF trains directly on the guided velocity field <i>v</i><sup>cfg</sup>(<i>x<sub>t</sub></i>, <i>t</i>&thinsp;|&thinsp;<i>c</i>)&nbsp;=&nbsp;&omega;<i>v</i>(<i>x<sub>t</sub></i>, <i>t</i>&thinsp;|&thinsp;<i>c</i>)&nbsp;+&nbsp;(1&nbsp;&minus;&nbsp;&omega;)<i>v</i>(<i>x<sub>t</sub></i>, <i>t</i>), dropping the class label with probability 0.1. To stabilize training with large &omega;, a velocity mixing mechanism blends the CFG target with the model's own prediction, <i>v</i><sup>mix</sup>&nbsp;=&nbsp;<i>m</i>&middot;<i>v<sub>t</sub></i><sup>cfg</sup>&nbsp;+&nbsp;(1&nbsp;&minus;&nbsp;<i>m</i>)&middot;<i>v</i><sup>pred</sup>, with <i>m</i>(&tau;)&nbsp;=&nbsp;0.3&middot;(1&nbsp;&minus;&nbsp;&tau;)&nbsp;+&nbsp;0.1&tau;.</p>
+        <p>Sampling is a single step, <i>x</i><sub>0</sub>&nbsp;=&nbsp;<i>x</i><sub>1</sub>&nbsp;&minus;&nbsp;<i>u</i><sub>&theta;</sub>(<i>x</i><sub>1</sub>, 0, 1), with no additional sampling-time computational overhead.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="alt" aria-labelledby="results-h">
+  <div class="wrap">
+    <span class="eyebrow">Results</span>
+    <h2 id="results-h">Best one-step FID among diffusion- and flow-based methods</h2>
+    <p class="lede">All TEMF models are trained from scratch in the latent space of the MeanFlow VAE, with no pre-training, distillation, or external initialization; FID is computed on 50,000 samples.</p>
+
+    <p class="table-cap" id="t2-cap"><b>Table 2. FID-50K results for class-conditional generation on ImageNet-256&times;256.</b> &times;2 denotes an NFE of 2 per sampling step incurred by CFG. &dagger; Results as reported in MeanFlow.</p>
+    <div class="table-wrap">
+      <table class="quant" aria-describedby="t2-cap">
+        <thead><tr><th scope="col">Method</th><th scope="col">Epochs</th><th scope="col">Params</th><th scope="col">NFE</th><th scope="col">FID&darr;</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="5">Generative Adversarial Networks</td></tr>
+          <tr><td>BigGAN</td><td>-</td><td>112M</td><td>1</td><td>6.95</td></tr>
+          <tr><td>StyleGAN-XL</td><td>-</td><td>166M</td><td>1</td><td class="best">2.30</td></tr>
+          <tr class="grp"><td colspan="5">Masked and Autoregressive Models</td></tr>
+          <tr><td>MagViT-v2</td><td>1080</td><td>307M</td><td>64</td><td>1.78</td></tr>
+          <tr><td>LlamaGen-XL</td><td>300</td><td>775M</td><td>576</td><td>2.62</td></tr>
+          <tr><td>VAR</td><td>350</td><td>2.0B</td><td>10</td><td>1.80</td></tr>
+          <tr><td>MAR</td><td>800</td><td>943M</td><td>64</td><td class="best">1.55</td></tr>
+          <tr><td>RandAR-XL</td><td>300</td><td>775M</td><td>256</td><td>2.22</td></tr>
+          <tr class="grp"><td colspan="5">Multi-step Diffusion Models</td></tr>
+          <tr><td>LDM-4-G</td><td>170</td><td>395M</td><td>250 &times; 2</td><td>3.60</td></tr>
+          <tr><td>MDTv2</td><td>700</td><td>676M</td><td>250 &times; 2</td><td>1.63</td></tr>
+          <tr><td>DiT-XL</td><td>1400</td><td>675M</td><td>250 &times; 2</td><td>2.27</td></tr>
+          <tr><td>SiT-XL</td><td>1400</td><td>675M</td><td>250 &times; 2</td><td>2.06</td></tr>
+          <tr><td>SiT-REPA-XL</td><td>800</td><td>675M</td><td>250 &times; 2</td><td class="best">1.42</td></tr>
+          <tr class="grp"><td colspan="5">Few-step Consistency Models</td></tr>
+          <tr><td>iCT-XL&dagger;</td><td>-</td><td>675M</td><td>1 &times; 2</td><td>20.30</td></tr>
+          <tr><td>Shortcut-XL</td><td>250</td><td>675M</td><td>1 &times; 2</td><td>10.60</td></tr>
+          <tr><td>IMM-XL</td><td>3840</td><td>675M</td><td>1 &times; 2</td><td>7.77</td></tr>
+          <tr><td>MeanFlow-B</td><td>240</td><td>131M</td><td>1</td><td>6.17</td></tr>
+          <tr><td>MeanFlow-M</td><td>240</td><td>308M</td><td>1</td><td>5.01</td></tr>
+          <tr><td>MeanFlow-L</td><td>240</td><td>459M</td><td>1</td><td>3.84</td></tr>
+          <tr><td>MeanFlow-XL</td><td>240</td><td>675M</td><td>1</td><td>3.43</td></tr>
+          <tr><td>SoFlow-B</td><td>240</td><td>131M</td><td>1</td><td>5.06</td></tr>
+          <tr><td>SoFlow-M</td><td>240</td><td>308M</td><td>1</td><td>4.20</td></tr>
+          <tr><td>SoFlow-L</td><td>240</td><td>459M</td><td>1</td><td>3.72</td></tr>
+          <tr><td>SoFlow-XL</td><td>240</td><td>675M</td><td>1</td><td class="best">3.35</td></tr>
+          <tr class="grp"><td colspan="5">TEMF (ours)</td></tr>
+          <tr class="ours"><td>Ours-B</td><td>240</td><td>131M</td><td>1</td><td>4.31</td></tr>
+          <tr class="ours"><td>Ours-M</td><td>240</td><td>308M</td><td>1</td><td>3.82</td></tr>
+          <tr class="ours"><td>Ours-L</td><td>240</td><td>459M</td><td>1</td><td>3.26</td></tr>
+          <tr class="ours"><td>Ours-XL</td><td>240</td><td>675M</td><td>1</td><td>2.81</td></tr>
+          <tr class="ours"><td><b>Ours-XL+</b></td><td>240+60</td><td>675M</td><td>1</td><td class="best">2.62</td></tr>
+          <tr class="ours"><td><b>Ours-XL+</b></td><td>240+60</td><td>675M</td><td>2</td><td class="best">2.30</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tiles-note">Bold marks the best FID within each group, as in the paper. With 2-NFE (one generation step using classifier-free guidance), TEMF matches or surpasses many-step models such as DiT-XL and SiT-XL, which require 250&times;2 NFEs.</p>
+
+    <div class="sm-tables" style="margin-top:8px">
+      <div>
+        <p class="table-cap" id="t3-cap"><b>Table 3. Unconditional CIFAR-10.</b> All methods use the same 55M-parameter U-Net in pixel space; prior approaches rely on EDM-style preconditioning, TEMF uses none.</p>
+        <div class="table-wrap">
+          <table class="quant" aria-describedby="t3-cap">
+            <thead><tr><th scope="col">Method</th><th scope="col">Precond</th><th scope="col">NFE</th><th scope="col">FID</th></tr></thead>
+            <tbody>
+              <tr><td>iCT</td><td>EDM</td><td>1</td><td>2.83</td></tr>
+              <tr><td>ECT</td><td>EDM</td><td>1</td><td>3.60</td></tr>
+              <tr><td>sCT</td><td>EDM</td><td>1</td><td>2.97</td></tr>
+              <tr><td>IMM</td><td>EDM</td><td>1</td><td>3.20</td></tr>
+              <tr><td>MeanFlow</td><td>none</td><td>1</td><td>2.92</td></tr>
+              <tr><td>SoFlow</td><td>none</td><td>1</td><td>2.92</td></tr>
+              <tr class="ours"><td><b>Ours</b></td><td>none</td><td>1</td><td class="best">2.81</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <p class="table-cap" id="t1d-cap"><b>Table 1 (d). Incremental component ablation.</b> ImageNet 256&times;256, DiT-B/4 (131M parameters), trained for 400K iterations from scratch.</p>
+        <div class="table-wrap">
+          <table class="quant" aria-describedby="t1d-cap">
+            <thead><tr><th scope="col">Component ablation</th><th scope="col">FID-50K (1-NFE)</th></tr></thead>
+            <tbody>
+              <tr><td>Baseline MeanFlow</td><td>6.17</td></tr>
+              <tr><td>+ Temporal weighting</td><td>5.26</td></tr>
+              <tr><td>+ Dynamic boundary</td><td>4.93</td></tr>
+              <tr><td>+ CFG integration</td><td>4.61</td></tr>
+              <tr class="ours"><td><b>Full TEMF</b></td><td class="best">4.31</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <figure style="margin-top:34px">
+      <div class="frame"><a class="zoom" href="assets/figs/scaling.webp" title="Open full-resolution figure"><img src="assets/figs/scaling.webp" width="2200" height="563" loading="lazy" alt="Two line plots of FID-50K against training epochs (40, 80, 160, 240) for TEMF B/2, M/2, L/2 and XL/2, with 1-NFE on the left and 2-NFE on the right. FID decreases with more epochs and with larger models; XL/2 is lowest in both."></a></div>
+      <figcaption><b>FID-50K performance of our models for 1-NFE/2-NFE.</b> FID-50K scores across different architectural scales, all trained from scratch on ImageNet at 256&times;256 resolution. Classifier-free guidance (CFG) is incorporated during training, and evaluation is performed using both 1-NFE and 2-NFE sampling protocols. The results exhibit the positive correlation between model size and generation quality.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="samples" aria-labelledby="samples-h">
+  <div class="wrap">
+    <span class="eyebrow">Samples</span>
+    <h2 id="samples-h">One network evaluation per image</h2>
+    <p class="lede">Class-conditional ImageNet 256&times;256 samples from the smaller DiT-L/2 and DiT-M/2 backbones.</p>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/samples.webp" title="Open full-resolution figure"><img src="assets/figs/samples.webp" width="2400" height="965" loading="lazy" alt="Four rows of ten one-step ImageNet samples. DiT-L/2 rows: a green lizard, a Canada goose, a hummingbird, a clownfish, a cruise ship, a lifeboat, mountains, a snowmobile, a ferret, a mushroom, a magpie, an axolotl, a horse, a lorikeet, a lighthouse, a four-poster bed, a hay bale, a hot-air balloon, a shark and a trifle. DiT-M/2 rows: a cockroach, a fire salamander, a golden retriever, a leaf beetle, a castle, an aircraft carrier, a schooner, a suspension bridge, a grey parrot, a panda, a hen, a hamster, a butterfly, a sea lion, cliff dwellings, a barn, a domed building, a rocky coast, a spaniel and a beach."></a></div>
+      <figcaption><b>1-NFE Generation Results.</b> Curated examples of class-conditional generation on ImageNet 256&times;256 using our 1-NFE model. It can be observed that our method can generate high-quality and diverse samples.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="bibtex" class="alt" aria-labelledby="bibtex-h">
+  <div class="wrap narrow">
+    <h2 id="bibtex-h">BibTeX</h2>
+    <div class="bib">
+      <button class="copy-btn" type="button" id="copy-bib" aria-label="Copy BibTeX to clipboard">Copy</button>
+<pre class="bibtex" id="bib-text" tabindex="0">@inproceedings{tu2026temf,
+  title={Temporal Equilibrium MeanFlow: Bridging the Scale Gap for One-Step Generation},
+  author={Tu, Yuanpeng and Chen, Yunpeng and Zhang, Xinyu and Liao, Chao and Zhao, Hengshuang},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year={2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Everything on this page is self-hosted; figures are taken from the CVPR 2026 paper.</div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('copy-bib');
+  var pre = document.getElementById('bib-text');
+  if (!btn || !pre) return;
+  function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done('Copied'); } catch (e) { done('Press Ctrl+C'); }
+  }
+  btn.addEventListener('click', function () {
+    var t = pre.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(function () { done('Copied'); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+<script>
+document.querySelectorAll('[data-cfg]').forEach(function (a) {
+  var v = window.PAGE_CONFIG[a.dataset.cfg];
+  if (v && v !== 'TODO') { a.href = v; } else { a.removeAttribute('href'); a.title = 'Coming soon'; }
+});
+</script>
+</body>
+</html>
