@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="VideoAnydoor: a zero-shot video object insertion framework with high-fidelity detail preservation and precise motion control (ACM SIGGRAPH 2025).">
+<title>VideoAnydoor: High-fidelity Video Object Insertion with Precise Motion Control</title>
+<link rel="stylesheet" href="assets/style.css">
+<!-- page links -->
+<script>
+window.PAGE_CONFIG = {
+  paper:  "https://arxiv.org/abs/2501.01427",
+  pdf:    "https://arxiv.org/pdf/2501.01427",
+  code:   "https://github.com/yuanpengtu/VideoAnydoor",
+  video:  "https://www.youtube.com/watch?v=4YYGejumDfU",
+};
+</script>
+<style>
+a[data-cfg]:not([href]){opacity:.45;cursor:not-allowed}
+.hero h1 .ac { color: var(--accent); }
+.hero .authors a { color: var(--ink); text-decoration: none; }
+.hero .authors a:hover { text-decoration: underline; }
+.hero .note { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.video-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.quant thead th { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.quant th:nth-child(2), .quant td:nth-child(2) { text-align: right; }
+.quant tr.ours td { background: var(--c3d-bg); }
+</style>
+<!-- ======================================================================================= -->
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span style="background:#2a78d6" aria-hidden="true"></span><span style="background:#1baf7a" aria-hidden="true"></span><span style="background:#eb6834" aria-hidden="true"></span> VideoAnydoor</a>
+    <a class="nl" href="#abstract">Abstract</a>
+    <a class="nl" href="#video">Video</a>
+    <a class="nl" href="#method">Method</a>
+    <a class="nl" href="#results">Results</a>
+    <a class="nl" href="#applications">Applications</a>
+    <a class="nl" href="#bibtex">BibTeX</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1><span class="ac">VideoAnydoor</span></h1>
+    <p class="subtitle">High-fidelity Video Object Insertion with Precise Motion Control</p>
+    <p class="authors">
+      <a href="../">Yuanpeng Tu</a><sup>1,2*</sup>,
+      <a href="https://scholar.google.com/citations?user=7QvWnzMAAAAJ">Hao Luo</a><sup>2,3</sup>,
+      <a href="https://xavierchen34.github.io/">Xi Chen</a><sup>1</sup>,
+      <a href="https://sihuiji.github.io/">Sihui Ji</a><sup>1</sup>,
+      <a href="https://scholar.google.com/citations?user=UeltiQ4AAAAJ">Xiang Bai</a><sup>4</sup>,
+      <a href="https://hszhao.github.io/">Hengshuang Zhao</a><sup>1,&dagger;</sup>
+    </p>
+    <p class="venue"><sup>1</sup>The University of Hong Kong &middot; <sup>2</sup>Alibaba DAMO Academy &middot; <sup>3</sup>Hupan Lab &middot; <sup>4</sup>HUST</p>
+    <p class="note">*Work done during an internship at DAMO Academy &middot; &dagger;Corresponding author</p>
+
+    <div class="chips" aria-label="Venue">
+      <span class="chip c3d">ACM SIGGRAPH 2025</span>
+    </div>
+
+    <div class="buttons">
+      <a class="btn" data-cfg="paper">📄 Paper</a>
+      <a class="btn" data-cfg="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>arXiv PDF</a>
+      <a class="btn" data-cfg="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>Code</a>
+      <a class="btn" data-cfg="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Video</a>
+    </div>
+
+    <div class="tldr">
+      <p><strong class="lab">TL;DR</strong>Insert any object into any video, zero-shot: an <b>ID extractor</b> keeps the object's identity, a box sequence sets its overall motion, and a <b>pixel warper</b> carries fine appearance details along user-drawn key-point trajectories, while the rest of the video stays unchanged.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="teaser" aria-labelledby="teaser-h">
+  <div class="wrap">
+    <h2 id="teaser-h" class="visually-hidden">Teaser figure</h2>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/teaser.webp" title="Open full-resolution figure"><img src="assets/figs/teaser.webp" width="1969" height="1196" alt="Examples of video object insertion: a clownfish swimming along a drawn path in a coral reef, a shirt swapped onto a skier, a husky and a tiger inserted side by side on a forest road, a logo placed on a sweater, a face swapped in a talking-head video, and two cars driving on a winding road. Bottom: point-trajectory control of a black dog and a husky, comparing ReVideo with VideoAnydoor."></a></div>
+      <figcaption><b>Demonstrations for video object insertion.</b> VideoAnydoor preserves the fine-grained object details and enables users to control the motion with boxes or point trajectories. Based on the robust insertion, users could further add multiple objects iteratively or swap objects in the same video. Compared with the previous works, VideoAnydoor demonstrates significant superiority.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="abstract" class="alt" aria-labelledby="abstract-h">
+  <div class="wrap narrow">
+    <h2 id="abstract-h">Abstract</h2>
+    <p>Despite significant advancements in video generation, inserting a given object into videos remains a challenging task. The difficulty lies in preserving the appearance details of the reference object and accurately modeling coherent motion at the same time. In this paper, we propose VideoAnydoor, a zero-shot video object insertion framework with high-fidelity detail preservation and precise motion control. Starting from a text-to-video model, we utilize an ID extractor to inject the global identity and leverage a box sequence to control the overall motion. To preserve the detailed appearance and meanwhile support fine-grained motion control, we design a pixel warper. It takes the reference image with arbitrary key-points and the corresponding key-point trajectories as inputs. It warps the pixel details according to the trajectories and fuses the warped features with the diffusion U-Net, thus improving detail preservation and supporting users in manipulating the motion trajectories. In addition, we propose a training strategy involving both videos and static images with a weighted loss to enhance insertion quality. VideoAnydoor demonstrates significant superiority over existing methods and naturally supports various downstream applications (<i>e.g.,</i> video face swapping, video virtual try-on, multi-region editing) without task-specific fine-tuning.</p>
+  </div>
+</section>
+
+<section id="video" aria-labelledby="video-h">
+  <div class="wrap narrow">
+    <span class="eyebrow">Video</span>
+    <h2 id="video-h">Overview video</h2>
+    <p class="lede">Method overview and video results. <a href="https://www.youtube.com/watch?v=4YYGejumDfU">Watch on YouTube</a>.</p>
+    <div class="video-frame">
+      <iframe src="https://www.youtube-nocookie.com/embed/4YYGejumDfU" title="VideoAnydoor overview video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+  </div>
+</section>
+
+<section id="method" class="alt" aria-labelledby="method-h">
+  <div class="wrap">
+    <span class="eyebrow">Method</span>
+    <h2 id="method-h">Identity from an ID extractor, details and motion from a pixel warper</h2>
+    <p class="lede">Users provide a subject image, a source video, and a trajectory: either the object's own trajectory in the source video, or simply a start box and an end box.</p>
+
+    <div class="recipe" role="list">
+      <div role="listitem"><div class="k">Backbone</div><div class="v">3D in-painting U-Net</div><div class="d">SDXL in-painting with motion modules; input is the noisy video latent, masked-video latent and mask.</div></div>
+      <div role="listitem"><div class="k">Coarse control</div><div class="v">ID extractor + boxes</div><div class="d">DINOv2 features of the background-removed, centered reference; a box sequence sets the overall motion.</div></div>
+      <div role="listitem"><div class="k">Fine control</div><div class="v">Pixel warper</div><div class="d">Key-point reference image + trajectory maps, fused by cross-attention and injected through a ControlNet.</div></div>
+      <div role="listitem"><div class="k">Training</div><div class="v">Weighted loss + mixed data</div><div class="d">Higher loss weight around trajectories; real videos plus images turned into videos.</div></div>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/framework.webp" title="Open full-resolution figure"><img src="assets/figs/framework.webp" width="1936" height="996" loading="lazy" alt="Pipeline of VideoAnydoor. The original video, object masks and masked video enter a 3D U-Net. The background-removed reference image goes through the ID extractor into the U-Net. In the pixel warper, the reference image marked with key points and the trajectory maps go through content and motion encoders and cross-attention, and the fused result feeds a ControlNet that injects multi-scale features into the U-Net."></a></div>
+      <figcaption><b>The pipeline of VideoAnydoor.</b> The concatenation of the original video, object masks, and masked video is fed into the 3D U-Net, and the background-removed reference image is injected through the ID extractor. In the pixel warper, the reference image marked with key points and the trajectories are encoded by the content and motion encoders and fused by cross-attention; the fused result serves as the input of a ControlNet that extracts multi-scale features for fine-grained injection of motion and identity. The framework is trained with weighted losses on a blend of real videos and image-simulated videos.</figcaption>
+    </figure>
+
+    <div class="two" style="margin-top:34px">
+      <div>
+        <h3>Pixel warper</h3>
+        <p>Global identity features and boxes alone do not say which part of the object should go where, so the object can be inserted with the wrong pose. The pixel warper adds this correspondence: it takes the reference image marked with key-points and the matching trajectory maps, encodes each with its own encoder, fuses the two embeddings with cross-attention, and feeds their sum to a ControlNet whose multi-scale features are added to the diffusion U-Net. Pixel details are thus warped along the trajectories, which improves detail preservation and lets users manipulate the motion.</p>
+        <p>For training, trajectories are extracted from the videos: key-points are initialized with X-Pose (or a grid when none are found), densely clustered points are removed with non-maximum suppression, and the 8 points with the largest motion are kept. The loss is reweighted around the trajectories, with larger weights for trajectories with larger motion.</p>
+      </div>
+      <figure>
+        <div class="frame"><a class="zoom" href="assets/figs/trajectory_sampling.webp" title="Open full-resolution figure"><img src="assets/figs/trajectory_sampling.webp" width="1392" height="703" loading="lazy" alt="Trajectory sampling pipeline: initial key points on the object, NMS removes densely distributed points, and the points with larger motion are selected as trajectories."></a></div>
+        <figcaption><b>Trajectory generation for training data.</b> NMS first filters out densely distributed points, then points with larger motion are selected; the retained points are spread over the target and carry more motion information.</figcaption>
+      </figure>
+    </div>
+
+    <div class="two" style="margin-top:26px">
+      <div>
+        <h3>Training strategy</h3>
+        <p>Pairs of "different objects in the same scene" are hard to collect, so every training sample is drawn from a single video: a clip is paired with the frame farthest from it, whose background-removed object serves as the reference, and the clip's loose box region is removed to form the scene video, with the original clip as ground truth.</p>
+        <p>High-quality images compensate for the scarcity of high-quality videos. Rather than repeating an image, which would impair the temporal modules, each image is turned into a short video by translating it or gradually cropping it at equal intervals, and adaptive timestep sampling lets real and image-simulated videos contribute to different stages of denoising.</p>
+      </div>
+      <figure>
+        <div class="frame"><a class="zoom" href="assets/figs/image_video.webp" title="Open full-resolution figure"><img src="assets/figs/image_video.webp" width="1288" height="413" loading="lazy" alt="A still image of a kitten on a bed and four frames of a synthesized video made by gradually cropping the image."></a></div>
+        <figcaption><b>Videos synthesized from high-quality images.</b> The image sequence is generated by gradually cropping.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="results" aria-labelledby="results-h">
+  <div class="wrap">
+    <span class="eyebrow">Results</span>
+    <h2 id="results-h">Comparison with existing methods</h2>
+    <p class="lede">Evaluated on a benchmark of about 200 Pexels videos across ten categories, against image-to-video and video-editing baselines.</p>
+
+    <p class="table-cap" id="quant-cap"><b>Quantitative comparison</b> between VideoAnydoor and other related work. Six automatic metrics are employed for the performance evaluation of both content and motion. VideoAnydoor outperforms these methods across all the metrics.</p>
+    <div class="table-wrap">
+      <table class="quant" aria-describedby="quant-cap">
+        <thead><tr><th scope="col">Method</th><th scope="col">PSNR (&uarr;)</th><th scope="col">CLIP-Score (&uarr;)</th><th scope="col">DINO-Score (&uarr;)</th><th scope="col">AJ (&uarr;)</th><th scope="col">&delta;<sup>vis</sup><sub>avg</sub> (&uarr;)</th><th scope="col">OA (&uarr;)</th></tr></thead>
+        <tbody>
+          <tr><td>ConsistI2V</td><td>25.1</td><td>64.7</td><td>40.6</td><td>49.3</td><td>51.1</td><td>57.2</td></tr>
+          <tr><td>I2VAdapter</td><td>24.3</td><td>67.1</td><td>42.2</td><td>51.2</td><td>53.7</td><td>59.9</td></tr>
+          <tr><td>AnyV2V</td><td>30.1</td><td>70.2</td><td>47.2</td><td>54.1</td><td>55.8</td><td>61.1</td></tr>
+          <tr><td>ReVideo</td><td>33.5</td><td>74.2</td><td>51.7</td><td>79.2</td><td>81.4</td><td>83.2</td></tr>
+          <tr class="ours"><td><b>VideoAnydoor (ours)</b></td><td class="best">38.0</td><td class="best">81.4</td><td class="best">59.1</td><td class="best">88.3</td><td class="best">91.5</td><td class="best">92.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tiles-note">PSNR measures the reconstruction of unedited regions; CLIP-Score and DINO-Score measure identity similarity to the reference; AJ, &delta;<sup>vis</sup><sub>avg</sub> and OA are CoTracker tracking metrics with the original-video points as ground truth.</p>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/comparison.webp" title="Open full-resolution figure"><img src="assets/figs/comparison.webp" width="1962" height="1398" loading="lazy" alt="Qualitative comparison of VideoAnydoor with AnyV2V and ReVideo on several insertion examples."></a></div>
+      <figcaption><b>Comparison results</b> between VideoAnydoor and existing state-of-the-art video editing works. VideoAnydoor achieves superior performance on precise control of both motion and content.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:34px">Precise motion control</h3>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/motion_control.webp" title="Open full-resolution figure"><img src="assets/figs/motion_control.webp" width="1742" height="484" loading="lazy" alt="The same object inserted with different key-point trajectories, following each trajectory precisely."></a></div>
+      <figcaption><b>Demonstrations for precise motion control.</b> VideoAnydoor achieves precise alignment with the given trajectories and objects when using a pair of reference images marked with key-points and corresponding trajectory maps as input.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/more_examples.webp" title="Open full-resolution figure"><img src="assets/figs/more_examples.webp" width="1771" height="1338" loading="lazy" alt="More examples of objects inserted into videos, including a car with logos and a cat with a moving tail."></a></div>
+      <figcaption><b>More visual examples.</b> VideoAnydoor preserves fine-grained details (<i>e.g.</i>, logos on the car) and achieves smooth motion control (<i>e.g.</i>, the tail of the cat) with the pixel warper.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="applications" class="alt" aria-labelledby="applications-h">
+  <div class="wrap">
+    <span class="eyebrow">Applications</span>
+    <h2 id="applications-h">One model, many video editing tasks</h2>
+    <p class="lede">Without task-specific fine-tuning: video virtual try-on, talking head generation, multi-region editing, and object swapping.</p>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/applications.webp" title="Open full-resolution figure"><img src="assets/figs/applications.webp" width="1796" height="1651" loading="lazy" alt="Top: video virtual try-on, a walking woman wearing a FILA T-shirt and a red striped sweater from reference garment images. Bottom: talking head videos where the face of a reference person replaces the face in the source video across frames."></a></div>
+      <figcaption><b>Video virtual try-on</b> on ViViD (top) and <b>talking head generation</b> on CHDTF (bottom). Left column: source frame and reference. The garment patterns and face identities are preserved across frames.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/more_applications.webp" title="Open full-resolution figure"><img src="assets/figs/more_applications.webp" width="1896" height="632" loading="lazy" alt="Left: try-on, talking head, and a hat placed on a woman's head. Right: two cars inserted on a race track with box trajectories, two cars swapped on a highway, and a logo placed on a toy car."></a></div>
+      <figcaption><b>More applications.</b> Left: video virtual try-on, talking head generation, and placing a hat on a head. Right: multi-region editing, object swapping, and logo insertion. VideoAnydoor preserves structure and identity and controls the movements of multiple objects in diverse scenarios.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="bibtex" aria-labelledby="bibtex-h">
+  <div class="wrap narrow">
+    <h2 id="bibtex-h">BibTeX</h2>
+    <div class="bib">
+      <button class="copy-btn" type="button" id="copy-bib" aria-label="Copy BibTeX to clipboard">Copy</button>
+<pre class="bibtex" id="bib-text" tabindex="0">@inproceedings{tu2025videoanydoor,
+  title={VideoAnydoor: High-fidelity Video Object Insertion with Precise Motion Control},
+  author={Tu, Yuanpeng and Luo, Hao and Chen, Xi and Ji, Sihui and Bai, Xiang and Zhao, Hengshuang},
+  booktitle={ACM SIGGRAPH Conference Papers},
+  year={2025}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">The overview video is embedded from YouTube (youtube-nocookie.com); everything else on this page is self-hosted.</div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('copy-bib');
+  var pre = document.getElementById('bib-text');
+  if (!btn || !pre) return;
+  function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done('Copied'); } catch (e) { done('Press Ctrl+C'); }
+  }
+  btn.addEventListener('click', function () {
+    var t = pre.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(function () { done('Copied'); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+<script>
+document.querySelectorAll('[data-cfg]').forEach(function (a) {
+  var v = window.PAGE_CONFIG[a.dataset.cfg];
+  if (v && v !== 'TODO') { a.href = v; } else { a.removeAttribute('href'); a.title = 'Coming soon'; }
+});
+</script>
+</body>
+</html>
