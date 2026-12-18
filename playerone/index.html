@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="PlayerOne: the first egocentric realistic world simulator. From one egocentric scene image, it generates egocentric videos aligned with the user's real human motion captured by an exocentric camera (NeurIPS 2025 (Oral)).">
+<title>PlayerOne: Egocentric World Simulator</title>
+<link rel="stylesheet" href="assets/style.css">
+<!-- page links -->
+<script>
+window.PAGE_CONFIG = {
+  paper:  "https://arxiv.org/abs/2506.09995",
+  pdf:    "https://arxiv.org/pdf/2506.09995",
+  code:   "https://github.com/yuanpengtu/PlayerOne",
+  video:  "https://www.youtube.com/watch?v=OyvDTCIMYXU",
+};
+</script>
+<style>
+a[data-cfg]:not([href]){opacity:.45;cursor:not-allowed}
+.hero h1 .ac { color: var(--accent); }
+.hero .authors a { color: var(--ink); text-decoration: none; }
+.hero .authors a:hover { text-decoration: underline; }
+.hero .note { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.video-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.quant thead th { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.quant th:nth-child(2), .quant td:nth-child(2) { text-align: right; }
+.quant tr.ours td { background: var(--c3d-bg); }
+.quant tr.grp td { border-top: 2px solid var(--line); }
+.quant.abl th, .quant.abl td { padding: 8px 10px; }
+.quant.abl td:first-child { white-space: normal; min-width: 210px; }
+.quant.ds th:nth-child(n+2), .quant.ds td:nth-child(n+2) { text-align: center; }
+figure .clip { display: block; width: 100%; height: auto; background: #0f1115; }
+.cmp { margin-top: 22px; }
+.cmp .strip { overflow-x: auto; border-radius: var(--radius); }
+.cmp .strip > div { min-width: 640px; }
+.cmp .labels { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 14px; font-weight: 700; color: var(--ink-2); text-align: center; padding: 0 0 6px; }
+.cmp .labels span:first-child { color: var(--accent); }
+.cmp video { display: block; width: 100%; height: auto; border-radius: 10px; background: #0f1115; }
+.cmp figcaption { margin-top: 8px; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span style="background:#2a78d6" aria-hidden="true"></span><span style="background:#1baf7a" aria-hidden="true"></span><span style="background:#eb6834" aria-hidden="true"></span> PlayerOne</a>
+    <a class="nl" href="#abstract">Abstract</a>
+    <a class="nl" href="#video">Video</a>
+    <a class="nl" href="#method">Method</a>
+    <a class="nl" href="#results">Results</a>
+    <a class="nl" href="#ablation">Ablation</a>
+    <a class="nl" href="#bibtex">BibTeX</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1><span class="ac">PlayerOne</span></h1>
+    <p class="subtitle">Egocentric World Simulator</p>
+    <p class="authors">
+      <a href="../">Yuanpeng Tu</a><sup>1,2*</sup>,
+      <a href="https://scholar.google.com/citations?user=7QvWnzMAAAAJ">Hao Luo</a><sup>2,3</sup>,
+      <a href="https://xavierchen34.github.io/">Xi Chen</a><sup>1</sup>,
+      <a href="https://scholar.google.com/citations?user=UeltiQ4AAAAJ">Xiang Bai</a><sup>4</sup>,
+      <a href="https://scholar.google.com/citations?user=WCRGTHsAAAAJ">Fan Wang</a><sup>2</sup>,
+      <a href="https://hszhao.github.io/">Hengshuang Zhao</a><sup>1,&dagger;</sup>
+    </p>
+    <p class="venue"><sup>1</sup>HKU &middot; <sup>2</sup>Alibaba DAMO Academy &middot; <sup>3</sup>Hupan Lab &middot; <sup>4</sup>HUST</p>
+    <p class="note">*Work done during an internship at DAMO Academy &middot; &dagger;Corresponding author</p>
+
+    <div class="chips" aria-label="Venue">
+      <span class="chip c3d" title="NeurIPS 2025 (Oral)">NeurIPS 2025 &middot; Oral</span>
+    </div>
+
+    <div class="buttons">
+      <a class="btn" data-cfg="paper">📄 Paper</a>
+      <a class="btn" data-cfg="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>arXiv PDF</a>
+      <a class="btn" data-cfg="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>Code</a>
+      <a class="btn" data-cfg="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Video</a>
+    </div>
+
+    <div class="tldr">
+      <p><strong class="lab">TL;DR</strong>Give PlayerOne one egocentric image of a scene, then move in front of an ordinary camera: it simulates the first-person video of you acting in that world, following your <b>head, hands and body</b> (part-disentangled motion injection) while keeping the scene consistent through <b>joint 4D scene-frame reconstruction</b>.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="teaser" aria-labelledby="teaser-h">
+  <div class="wrap">
+    <h2 id="teaser-h" class="visually-hidden">Teaser</h2>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/teaser.webp" title="Open full-resolution figure"><img src="assets/figs/teaser.webp" width="2000" height="1081" alt="Four examples. Left: first frames (a dog on a wooden deck, a car interior, a futuristic city street, a knight in a game dungeon). Middle: a person filmed by a front camera squatting, steering, gesturing and swinging. Right: the simulated egocentric videos, with hands petting the dog, turning the steering wheel, reaching out in the city, and swinging a glowing sword."></a></div>
+      <figcaption><b>Simulated videos of PlayerOne.</b> Given an egocentric image as the scene to be explored, we can simulate egocentric immersive videos that are accurately aligned with the user's motion sequence captured by an exocentric camera. All the users have been anonymized and action videos are shot with the front camera.</figcaption>
+    </figure>
+    <figure>
+      <video class="clip" autoplay muted loop playsinline preload="metadata" poster="assets/posters/motion_alignment.jpg" src="assets/videos/motion_alignment.mp4" width="1280" height="720" aria-label="Grid of simulated egocentric videos, each shown above the exocentric video of the person whose motion drives it"></video>
+      <figcaption><b>Motion-aligned simulation.</b> Each simulated egocentric clip is shown above the exocentric motion video that drives it.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="abstract" class="alt" aria-labelledby="abstract-h">
+  <div class="wrap narrow">
+    <h2 id="abstract-h">Abstract</h2>
+    <p>We introduce PlayerOne, the first egocentric realistic world simulator, facilitating immersive and unrestricted exploration within vividly dynamic environments. Given an egocentric scene image from the user, PlayerOne can accurately construct the corresponding world and generate egocentric videos that are strictly aligned with the real-scene human motion of the user captured by an exocentric camera. PlayerOne is trained in a coarse-to-fine pipeline that first performs pretraining on large-scale egocentric text-video pairs for coarse-level egocentric understanding, followed by finetuning on synchronous motion-video data extracted from egocentric-exocentric video datasets with our automatic construction pipeline. Besides, considering the varying importance of different components, we design a part-disentangled motion injection scheme, enabling precise control of part-level movements. In addition, we devise a joint reconstruction framework that progressively models both the 4D scene and video frames, ensuring scene consistency in the long-form video generation. Experimental results demonstrate its great generalization ability in precise control of varying human movements and world-consistent modeling of diverse scenarios. It marks the first endeavor into egocentric real-world simulation and can pave the way for the community to delve into fresh frontiers of world modeling and its diverse applications.</p>
+  </div>
+</section>
+
+<section id="video" aria-labelledby="video-h">
+  <div class="wrap narrow">
+    <span class="eyebrow">Video</span>
+    <h2 id="video-h">Overview video</h2>
+    <p class="lede">Method overview and simulated videos. <a href="https://www.youtube.com/watch?v=OyvDTCIMYXU">Watch on YouTube</a>.</p>
+    <div class="video-frame">
+      <iframe src="https://www.youtube-nocookie.com/embed/OyvDTCIMYXU" title="PlayerOne overview video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+  </div>
+</section>
+
+<section id="method" class="alt" aria-labelledby="method-h">
+  <div class="wrap">
+    <span class="eyebrow">Method</span>
+    <h2 id="method-h">Part-disentangled motion injection and joint scene-frame reconstruction</h2>
+    <p class="lede">Only the first frame and the human motion sequence are needed at inference; point maps are used during training only.</p>
+
+    <div class="recipe" role="list">
+      <div role="listitem"><div class="k">Backbone</div><div class="v">Video DiT</div><div class="d">Wanx2.1 1.3B; first-frame, motion, video and point-map latents are concatenated channel-wise.</div></div>
+      <div role="listitem"><div class="k">Motion control</div><div class="v">Part-disentangled injection</div><div class="d">Head, hands, and body &amp; feet each get their own 3D-conv motion encoder; head rotation also drives a camera encoder.</div></div>
+      <div role="listitem"><div class="k">Consistency</div><div class="v">Scene-frame reconstruction</div><div class="d">CUT3R point maps, encoded with an adapter, are noised and denoised jointly with the video latents.</div></div>
+      <div role="listitem"><div class="k">Training</div><div class="v">Coarse-to-fine</div><div class="d">LoRA on Egovid-5M text-video pairs, then the last six blocks on curated motion-video pairs; distilled for real-time generation.</div></div>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/framework.webp" title="Open full-resolution figure"><img src="assets/figs/framework.webp" width="2000" height="1114" loading="lazy" alt="Framework of PlayerOne. The first frame goes through a frozen 3D VAE encoder; the human motion sequence goes through part-disentangled motion injection. First-frame, motion, noised video and noised point-map latents enter a diffusion transformer, and the denoised latents are decoded into video and point maps. Bottom left: the body is decomposed into head, hands and body-and-feet; the head becomes a camera sequence for a camera encoder added to the noised video latent, and part-wise motion encoders produce the motion latent. Bottom right: point maps rendered from the ground-truth video pass through a point map encoder and an adapter to form the noised point-map latent."></a></div>
+      <figcaption><b>Overall framework of PlayerOne.</b> It begins by converting the egocentric first frame into visual tokens. The human motion sequence is split into groups and fed into the motion encoders respectively to generate part-wise motion latents, with the head parameters converted into a rotation-only camera sequence. This camera sequence is then encoded via a camera encoder, and its output is injected into noised video latents to improve view-change alignment. Next, we render a 4D scene point map sequence with the ground truth video, which is then processed by a point map encoder with an adapter to produce scene latents. Then we input the concatenation of these latents into the DiT Model and perform noising and denoising on both the video and scene latents to ensure world-consistent generation. Finally, the denoised latents are decoded by VAE decoders to produce the final results. Note that only the first frame and the human motion sequence are needed for inference.</figcaption>
+    </figure>
+
+    <div class="two" style="margin-top:34px">
+      <div>
+        <h3>Part-disentangled motion injection</h3>
+        <p>Instead of camera trajectories or a few directional actions, PlayerOne is driven by real-world human motion (SMPL parameters), so the user becomes an active participant rather than an observer. Extracting one holistic latent from the whole body makes precise alignment hard, so the motion is split by role: <b>hands</b> interact with objects, the <b>head</b> keeps the egocentric view aligned, and <b>body &amp; feet</b> carry the rest. Each group has a dedicated encoder of eight 3D convolutional layers, and the part latents are concatenated along the channel dimension.</p>
+        <p>The head parameters are additionally converted into rotation-only camera extrinsics (axis-angle to rotation matrix, translation set to zero), parameterized with Pl&uuml;cker rays and encoded by a camera encoder whose output is added to the noised video latents to inject view changes.</p>
+        <h3>Scene-frame reconstruction</h3>
+        <p>To keep the generated world consistent, PlayerOne jointly models the 4D scene and the video frames. CUT3R renders a point map for each frame from the ground-truth video (frame <i>n</i> uses frames 1 to <i>n</i>); a point map encoder compresses them and an adapter of five 3D convolutional layers projects them into the video latent space. Both the video and point-map latents are noised and denoised by the DiT.</p>
+      </div>
+      <div>
+        <figure>
+          <div class="frame"><a class="zoom" href="assets/figs/dataset.webp" title="Open full-resolution figure"><img src="assets/figs/dataset.webp" width="2000" height="519" loading="lazy" alt="Dataset construction pipeline: detect the person in the exocentric view, estimate SMPL parameters, filter by 2D reprojection error, and pair the motion with the synchronized egocentric video."></a></div>
+          <figcaption><b>The overall pipeline of the dataset construction.</b> By seamlessly integrating detection and human pose estimation models, we can extract motion-video pairs from existing egocentric-exocentric video datasets while retaining high-quality data through our automatic filtering scheme.</figcaption>
+        </figure>
+        <h3>Data and training</h3>
+        <p>No public dataset pairs egocentric videos with motion, so pairs are derived from egocentric-exocentric datasets: SAM2 finds the largest person in the exocentric view, SMPLest-X estimates SMPL parameters, and pairs whose 2D reprojection error against OpenPose keypoints is in the top 10% are discarded. Training is coarse-to-fine: LoRA fine-tuning on large-scale egocentric text-video data, then fine-tuning the last six blocks on the curated motion-video pairs, followed by asymmetric distillation (a causal student with a bidirectional teacher) for real-time, long-duration generation.</p>
+      </div>
+    </div>
+
+    <p class="table-cap" id="ds-cap"><b>Statistics of datasets</b> used for training our PlayerOne. &ldquo;quality&rdquo; particularly refer to the image resolution. &ldquo;Ego-Exo&rdquo; denotes whether the dataset contains egocentric-exocentric video pairs.</p>
+    <div class="table-wrap">
+      <table class="quant ds" aria-describedby="ds-cap">
+        <thead><tr><th scope="col">Dataset</th><th scope="col">EgoExo-4D</th><th scope="col">Nymeria</th><th scope="col">FT-HID</th><th scope="col">EgoExo-Fitness</th><th scope="col">Egovid-5M</th></tr></thead>
+        <tbody>
+          <tr><td>Size</td><td>740</td><td>1,200</td><td>38,364</td><td>1,276</td><td>5M</td></tr>
+          <tr><td>Resolution</td><td>1080p</td><td>1408p</td><td>1080p</td><td>1080p</td><td>1080p</td></tr>
+          <tr><td>Ego-Exo</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10007;</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="results" aria-labelledby="results-h">
+  <div class="wrap">
+    <span class="eyebrow">Results</span>
+    <h2 id="results-h">Comparison with world models</h2>
+    <p class="lede">Evaluated on a benchmark of 100 held-out Nymeria videos. Competitors receive Qwen2.5-VL-enriched captions, since they cannot take a motion sequence.</p>
+
+    <p class="table-cap" id="cmp-cap"><b>Quantitative comparison</b> between our PlayerOne and other works. PlayerOne outperforms these methods across all the metrics.</p>
+    <div class="table-wrap">
+      <table class="quant" aria-describedby="cmp-cap">
+        <thead><tr><th scope="col">Method</th><th scope="col">DINO-Score (&uarr;)</th><th scope="col">CLIP-Score (&uarr;)</th><th scope="col">MPJPE (&darr;)</th><th scope="col">MRRPE (&darr;)</th><th scope="col">FVD (&darr;)</th><th scope="col">LPIPS (&darr;)</th></tr></thead>
+        <tbody>
+          <tr><td>Aether</td><td>38.0</td><td>64.2</td><td>415.70</td><td>431.05</td><td>397.40</td><td>0.1856</td></tr>
+          <tr><td>Cosmos(Diff-7B)</td><td>45.3</td><td>70.3</td><td>301.92</td><td>324.12</td><td>346.09</td><td>0.1630</td></tr>
+          <tr><td>Cosmos(Diff-14B)</td><td>51.6</td><td>79.7</td><td>256.73</td><td>253.06</td><td>302.17</td><td>0.1351</td></tr>
+          <tr class="ours"><td><b>PlayerOne (ours)</b></td><td class="best">67.8</td><td class="best">88.2</td><td class="best">127.16</td><td class="best">151.62</td><td class="best">226.12</td><td class="best">0.0663</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tiles-note">DINO-Score and CLIP-Score measure alignment with the text description; MPJPE and MRRPE are hand-pose errors against the ground-truth video; FVD and LPIPS measure video fidelity.</p>
+
+    <p class="table-cap" id="us-cap" style="margin-top:28px"><b>User study</b> on our PlayerOne and existing alternatives. &ldquo;Quality&rdquo;, &ldquo;Fidelity&rdquo;, &ldquo;Smooth&rdquo;, and &ldquo;Alignment&rdquo; measure synthesis quality, object identity preservation, motion consistency, and alignment with the text descriptions, respectively. Each metric is rated from 1 (worst) to 4 (best).</p>
+    <div class="table-wrap">
+      <table class="quant" aria-describedby="us-cap">
+        <thead><tr><th scope="col">Method</th><th scope="col">Quality (&uarr;)</th><th scope="col">Fidelity (&uarr;)</th><th scope="col">Smooth (&uarr;)</th><th scope="col">Alignment (&uarr;)</th></tr></thead>
+        <tbody>
+          <tr><td>Aether</td><td>1.32</td><td>1.30</td><td>1.31</td><td>1.34</td></tr>
+          <tr><td>Cosmos(Diff-7B)</td><td>2.07</td><td>2.13</td><td>2.05</td><td>2.09</td></tr>
+          <tr><td>Cosmos(Diff-14B)</td><td>3.02</td><td>2.94</td><td>2.98</td><td>2.71</td></tr>
+          <tr class="ours"><td><b>PlayerOne (ours)</b></td><td class="best">3.59</td><td class="best">3.63</td><td class="best">3.65</td><td class="best">3.86</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/comparison.webp" title="Open full-resolution figure"><img src="assets/figs/comparison.webp" width="2000" height="1014" loading="lazy" alt="Qualitative comparison of PlayerOne with Cosmos and Aether on several egocentric examples."></a></div>
+      <figcaption><b>Qualitative comparisons between our method and other competitors.</b> Our PlayerOne can achieve the best performance on both the motion alignment, video quality.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:34px">Video comparisons</h3>
+    <p>Each clip shows, from left to right, PlayerOne, Cosmos-7B, Cosmos-14B and Aether for the same first frame and action. On narrow screens, scroll the clips sideways.</p>
+    <div id="cmp-list"></div>
+
+    <h3 style="margin-top:34px">More simulated videos</h3>
+    <figure>
+      <video class="clip" controls muted loop playsinline preload="none" poster="assets/posters/more_examples.jpg" src="assets/videos/more_examples.mp4" width="1280" height="720" aria-label="More simulated egocentric videos in game scenes: a dark corridor with a sword, snowy mountains with a torch, and a neon city street"></video>
+      <figcaption><b>More simulated videos</b>, including game scenes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="ablation" class="alt" aria-labelledby="ablation-h">
+  <div class="wrap">
+    <span class="eyebrow">Ablation</span>
+    <h2 id="ablation-h">Every component matters</h2>
+
+    <p class="table-cap" id="abl-cap"><b>Quantitative evaluation</b> on the components of PlayerOne. PlayerOne outperforms all these variants. &ldquo;No Camera&rdquo;/&ldquo;Filtering&rdquo; denote training without/with the camera encoder/data filtering.</p>
+    <div class="table-wrap">
+      <table class="quant abl" aria-describedby="abl-cap">
+        <thead><tr><th scope="col">Variant</th><th scope="col">DINO-Score (&uarr;)</th><th scope="col">CLIP-Score (&uarr;)</th><th scope="col">MPJPE (&darr;)</th><th scope="col">MRRPE (&darr;)</th><th scope="col">FVD (&darr;)</th><th scope="col">LPIPS (&darr;)</th></tr></thead>
+        <tbody>
+          <tr><td>Baseline</td><td>51.3</td><td>65.6</td><td>376.14</td><td>341.01</td><td>394.16</td><td>0.1421</td></tr>
+          <tr><td>+ Pretrain</td><td>56.6</td><td>74.4</td><td>258.05</td><td>232.17</td><td>301.32</td><td>0.1146</td></tr>
+          <tr class="grp"><td>+ Pretrain&amp;ControlNet</td><td>57.1</td><td>75.2</td><td>241.73</td><td>218.46</td><td>287.52</td><td>0.1103</td></tr>
+          <tr><td>+ Pretrain&amp;Entangled</td><td>58.0</td><td>76.3</td><td>235.12</td><td>212.53</td><td>279.41</td><td>0.1060</td></tr>
+          <tr><td>+ Pretrain&amp;PMI (No Camera)</td><td>60.7</td><td>79.8</td><td>183.25</td><td>196.35</td><td>257.04</td><td>0.0902</td></tr>
+          <tr><td>+ Pretrain&amp;PMI</td><td>62.5</td><td>81.3</td><td>156.76</td><td>175.18</td><td>245.72</td><td>0.0839</td></tr>
+          <tr class="grp"><td>+ Pretrain&amp;PMI&amp;Filtering</td><td>64.2</td><td>83.8</td><td>141.56</td><td>163.04</td><td>230.50</td><td>0.0782</td></tr>
+          <tr><td>+ Pretrain&amp;PMI&amp;Filtering&amp;Recon(No Adapter)</td><td>62.7</td><td>81.6</td><td>176.23</td><td>180.10</td><td>240.17</td><td>0.0919</td></tr>
+          <tr><td>+ Pretrain&amp;PMI&amp;Filtering&amp;Recon(DUSt3R)</td><td>67.5</td><td>87.7</td><td>129.08</td><td>152.22</td><td>228.20</td><td>0.0685</td></tr>
+          <tr class="grp ours"><td><b>PlayerOne (ours)</b></td><td class="best">67.8</td><td class="best">88.2</td><td class="best">127.16</td><td class="best">151.62</td><td class="best">226.12</td><td class="best">0.0663</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <video class="clip" controls muted loop playsinline preload="none" poster="assets/posters/ablation.jpg" src="assets/videos/ablation.mp4" width="1280" height="720" aria-label="Ablation video with five columns: Baseline, +Pretrain, +PMI, +Camera and Ours, on four examples"></video>
+      <figcaption><b>Ablation study on core components</b>: Baseline, +Pretrain, +PMI, +Camera and the full model.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/ablation_pretrain.webp" title="Open full-resolution figure"><img src="assets/figs/ablation_pretrain.webp" width="2000" height="881" loading="lazy" alt="Comparison of the baseline, Joint-Train, No Pretrain and the coarse-to-fine scheme."></a></div>
+      <figcaption><b>Investigation on coarse-to-fine training.</b> &ldquo;Joint-Train&rdquo; and &ldquo;No Pretrain&rdquo; denote training with both motion-video pairs and large-scale egocentric videos in a one-stage manner and training with only motion-video pairs respectively. The Wanx2.1 1.3B is adopted as the baseline.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/ablation_pmi.webp" title="Open full-resolution figure"><img src="assets/figs/ablation_pmi.webp" width="2000" height="822" loading="lazy" alt="Comparison of ControlNet, Entangled, No Cam and the full part-disentangled motion injection."></a></div>
+      <figcaption><b>Investigation on part-disentangled motion injection.</b> &ldquo;ControlNet&rdquo; denotes injecting motion latents with a ControlNet. &ldquo;Entangled&rdquo; and &ldquo;No Cam&rdquo; denote inputting the whole motion sequence into a motion encoder without dividing into groups and removing the camera encoder respectively.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/ablation_recon.webp" title="Open full-resolution figure"><img src="assets/figs/ablation_recon.webp" width="2000" height="817" loading="lazy" alt="Comparison of No Recon, No Adapter, DUStR and the full scene-frame reconstruction."></a></div>
+      <figcaption><b>Investigation on scene-frame reconstruction.</b> &ldquo;No Recon&rdquo;/&ldquo;No Adapter&rdquo; denote training without reconstruction/the adapter. &ldquo;DUStR&rdquo; is replacing CUT3R with DUStR for point map rendering.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><a class="zoom" href="assets/figs/motion_alignment.webp" title="Open full-resolution figure"><img src="assets/figs/motion_alignment.webp" width="2000" height="915" loading="lazy" alt="Videos simulated from the same first frame with different motion sequences, each following its own motion."></a></div>
+      <figcaption><b>Qualitative evaluation on the motion alignment.</b> We generate simulated videos based on the same first frame but different motion sequences. Results show that we can achieve accurate motion alignment.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="bibtex" aria-labelledby="bibtex-h">
+  <div class="wrap narrow">
+    <h2 id="bibtex-h">BibTeX</h2>
+    <p class="lede">Published at NeurIPS 2025 (Oral).</p>
+    <div class="bib">
+      <button class="copy-btn" type="button" id="copy-bib" aria-label="Copy BibTeX to clipboard">Copy</button>
+<pre class="bibtex" id="bib-text" tabindex="0">@inproceedings{tu2025playerone,
+  title={PlayerOne: Egocentric World Simulator},
+  author={Tu, Yuanpeng and Luo, Hao and Chen, Xi and Bai, Xiang and Wang, Fan and Zhao, Hengshuang},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2025}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">The overview video is embedded from YouTube (youtube-nocookie.com); everything else on this page is self-hosted.</div>
+</footer>
+
+<script>
+(function () {
+  var clips = [
+    ['cmp01', 'stretch out the left hand to high-five the man opposite'],
+    ['cmp02', 'I stand up and extend my right hand to shake hands with the man opposite me'],
+    ['cmp03', 'I stroll forward'],
+    ['cmp04', 'I extended my left hand to shake hands with the woman opposite me'],
+    ['cmp05', 'I squatted down and put my hands on both sides of the chair'],
+    ['cmp06', "squat down and stretch out my hands to touch the dog's head"],
+    ['cmp07', 'I stretch out my right hand to pick up the triangular rice ball below'],
+    ['cmp08', 'I stretched out my left hand and high-fived the golden retriever.'],
+    ['cmp09', "I reach out my left hand and stroke the golden retriever's head"],
+    ['cmp10', 'I stretch out my left hand and high-five the man opposite me']
+  ];
+  var box = document.getElementById('cmp-list');
+  clips.forEach(function (c) {
+    var f = document.createElement('figure');
+    f.className = 'cmp';
+    f.innerHTML = '<div class="strip"><div><div class="labels" aria-hidden="true"><span>Ours</span><span>Cosmos-7B</span><span>Cosmos-14B</span><span>Aether</span></div>' +
+      '<video controls muted loop playsinline preload="none" poster="assets/posters/' + c[0] + '.jpg" src="assets/videos/' + c[0] + '.mp4"></video></div></div>' +
+      '<figcaption></figcaption>';
+    f.querySelector('video').setAttribute('aria-label', 'Side by side: PlayerOne, Cosmos-7B, Cosmos-14B and Aether. ' + c[1]);
+    f.querySelector('figcaption').innerHTML = '<b>Description:</b> ';
+    f.querySelector('figcaption').appendChild(document.createTextNode('First-person perspective, ' + c[1]));
+    box.appendChild(f);
+  });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.getElementById('copy-bib');
+  var pre = document.getElementById('bib-text');
+  if (!btn || !pre) return;
+  function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); }
+  function fallback() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy'); done('Copied'); } catch (e) { done('Press Ctrl+C'); }
+  }
+  btn.addEventListener('click', function () {
+    var t = pre.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(function () { done('Copied'); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+<script>
+document.querySelectorAll('[data-cfg]').forEach(function (a) {
+  var v = window.PAGE_CONFIG[a.dataset.cfg];
+  if (v && v !== 'TODO') { a.href = v; } else { a.removeAttribute('href'); a.title = 'Coming soon'; }
+});
+</script>
+</body>
+</html>
